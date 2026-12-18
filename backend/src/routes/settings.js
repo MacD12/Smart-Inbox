@@ -16,6 +16,8 @@ const body = z.object({
   autoSendCategories: z.array(z.enum(CATEGORIES)),
   confidenceThreshold: z.number().min(0.5).max(1),
   escalateBelowConfidence: z.number().min(0).max(1),
+  cacheTtl: z.enum(['5m', '1h']),
+  cacheEscalateModel: z.boolean(),
   businessHours: z.object({
     timezone: z.string(),
     start: z.string().regex(/^\d{2}:\d{2}$/),

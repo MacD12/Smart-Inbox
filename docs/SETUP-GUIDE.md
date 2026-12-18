@@ -176,6 +176,14 @@ really checks the key: it says **Problem**, with the reason, when the key has ex
 "Unsure" means a confidence below 60%. Change it on the **Settings** page: a higher value uses the stronger model
 more often and costs more. With another `CLAUDE_MODEL` (for example Opus), there is no second model unless you name one.
 
+**Prompt cache.** Claude reads your knowledge base for every message. What it reads from its cache costs 10 to 20 times
+less. Two settings in **Settings → AI cost** decide how it is used:
+
+| Setting | Default | What it does |
+|---|---|---|
+| Keep the knowledge base in Claude's cache for | 1 hour | 1 hour is better when a few messages come each hour, 5 minutes when they come all the time |
+| Also use the cache for the stronger model | Off | Switch it on only when **AI agent → Performance → Prompt cache** says it saves money |
+
 **If Claude stops answering** (expired key, no credit, no internet), no message is lost: the simple backup brain
 writes the draft, and that draft always waits for a person, even on a channel that sends automatically.
 

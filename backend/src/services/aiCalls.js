@@ -46,6 +46,9 @@ export function readUsage(response, model = response?.model) {
   return out;
 }
 
+/** What a saved call would have cost without the cache, or null when its model has no price. */
+export const costWithoutCache = (c) => usageCost(c.model, { input_tokens: c.inputTokens + c.cacheReadTokens + c.cacheWriteTokens, output_tokens: c.outputTokens });
+
 /** A short, stable code for an API error. Never its text, which can quote the request. */
 export const errorCodeOf = (err) => String(err?.errorCode || err?.type || err?.status || err?.name || 'unknown').slice(0, 80);
 

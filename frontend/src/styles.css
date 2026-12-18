@@ -313,6 +313,12 @@ button.big { width: 100%; height: 46px; display: inline-flex; align-items: cente
 .tip b { display: block; margin-bottom: 4px; }
 .tip div { display: flex; align-items: center; gap: 2px; } .tip div span { margin-left: auto; font-weight: 600; padding-left: 10px; }
 
+.cache .viz { margin-bottom: 20px; }
+.cache-models table.data th, .cache-models table.data td { white-space: normal; } .cache-models td small { display: block; }
+.cache-models .state { white-space: normal; border-radius: 12px; } .cache-models .state::before { flex: none; }
+.cache-total { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 4px 0 18px; font-size: 13px; color: var(--muted); }
+.cache-total div { display: flex; align-items: baseline; gap: 8px; } .cache-total b { font-size: 24px; color: var(--ink); }
+
 .hbars { display: grid; gap: 12px; }
 .hbar-row { display: grid; grid-template-columns: 1fr; gap: 4px; font-size: 13px; }
 .hbar-label .threshold { color: var(--brand); font-weight: 650; }

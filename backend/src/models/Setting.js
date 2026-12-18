@@ -14,6 +14,10 @@ const settingSchema = new mongoose.Schema(
     confidenceThreshold: { type: Number, default: 0.85, min: 0, max: 1 },
     // Below this confidence the stronger Claude model (CLAUDE_MODEL_ESCALATE) answers again, once.
     escalateBelowConfidence: { type: Number, default: 0.6, min: 0, max: 1 },
+    // How long Claude keeps the knowledge base in its cache. 1h costs more to write, but more messages can use it.
+    cacheTtl: { type: String, enum: ['5m', '1h'], default: '1h' },
+    // The second model is asked rarely, so writing its cache usually costs more than it saves.
+    cacheEscalateModel: { type: Boolean, default: false },
     businessHours: {
       timezone: { type: String, default: 'Asia/Colombo' },
       start: { type: String, default: '09:00' },

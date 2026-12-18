@@ -30,10 +30,10 @@ export default function Settings() {
   async function save() {
     setError('');
     try {
-      const { killSwitch, channelModes, autoSendCategories, confidenceThreshold, escalateBelowConfidence, businessHours, awayEnabled, awayMessage, maxAutoRepliesPerContactPerHour, whatsappDebounceSeconds, tone, emailBranding } = s;
+      const { killSwitch, channelModes, autoSendCategories, confidenceThreshold, escalateBelowConfidence, cacheTtl, cacheEscalateModel, businessHours, awayEnabled, awayMessage, maxAutoRepliesPerContactPerHour, whatsappDebounceSeconds, tone, emailBranding } = s;
       const updated = await api('/settings', {
         method: 'PUT',
-        body: { killSwitch, channelModes, autoSendCategories, confidenceThreshold, escalateBelowConfidence, businessHours, awayEnabled: awayEnabled !== false, awayMessage, awayMessages, defaultLanguage, maxAutoRepliesPerContactPerHour, whatsappDebounceSeconds, tone, emailBranding },
+        body: { killSwitch, channelModes, autoSendCategories, confidenceThreshold, escalateBelowConfidence, cacheTtl, cacheEscalateModel, businessHours, awayEnabled: awayEnabled !== false, awayMessage, awayMessages, defaultLanguage, maxAutoRepliesPerContactPerHour, whatsappDebounceSeconds, tone, emailBranding },
       });
       setS({ ...s, awayMessages: updated.awayMessages || {} }); // server drops empty translations
       setSaved(t('settings.saved'));
@@ -99,6 +99,25 @@ export default function Settings() {
           <input type="number" min="0" max="120" value={s.whatsappDebounceSeconds} onChange={(e) => set({ whatsappDebounceSeconds: Number(e.target.value) })} />
         </label>
         <p className="muted small">{t('settings.debounce.help')}</p>
+      </div>
+
+      <div className="card">
+        <h3>{t('settings.cost.title')}</h3>
+        <label>{t('settings.cacheTtl')}
+          <select value={s.cacheTtl} onChange={(e) => set({ cacheTtl: e.target.value })}>
+            {['1h', '5m'].map((x) => <option key={x} value={x}>{t(`cache.ttl.${x}`)}</option>)}
+          </select>
+        </label>
+        <p className="muted small">{t('settings.cacheTtl.help')}</p>
+        {s.system.escalateModel && (
+          <>
+            <label className="check">
+              <input type="checkbox" checked={s.cacheEscalateModel} onChange={(e) => set({ cacheEscalateModel: e.target.checked })} />
+              {t('settings.cacheSecond', { model: s.system.escalateModel })}
+            </label>
+            <p className="muted small">{t('settings.cacheSecond.help')}</p>
+          </>
+        )}
       </div>
 
       <div className="card">

@@ -75,7 +75,7 @@ export const CONFIDENCE_BUCKETS = [
   { key: '95-100', min: 0.95, max: 1.01 },
 ];
 
-const dayKey = (date, timeZone) => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+export const dayKey = (date, timeZone) => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
 
 /**
  * Group a decision reason (see rules.js) into a stable code the dashboard can translate.

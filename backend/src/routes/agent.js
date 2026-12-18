@@ -1,11 +1,12 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
-import { Conversation, Message, KnowledgeItem, Setting, TrainingExample, AuditLog, CATEGORIES } from '../models/index.js';
+import { AiCall, Conversation, Message, KnowledgeItem, Setting, TrainingExample, AuditLog, CATEGORIES } from '../models/index.js';
 import { asyncHandler } from '../middleware/auth.js';
 import { isDemoAI } from '../config.js';
 import { analyzeMessage } from '../services/ai.js';
 import { recordAiCall } from '../services/aiCalls.js';
+import { computeCache } from '../services/cacheStats.js';
 import { decide } from '../services/rules.js';
 import { computePerformance, pickExamples } from '../services/training.js';
 import { expandPrices, getPriceItems, loadAgentKnowledge, priceTokenError } from '../services/priceSync.js';
@@ -13,10 +14,12 @@ import { expandPrices, getPriceItems, loadAgentKnowledge, priceTokenError } from
 /** Agent page: performance tracking, the "Improve" review queue, training examples and a dry-run tester. */
 const r = Router();
 
+const daysOf = (req) => ([7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 30);
+
 // ---- Performance ----
 
 r.get('/performance', asyncHandler(async (req, res) => {
-  const days = [7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 30;
+  const days = daysOf(req);
   const now = new Date();
   const since = new Date(now.getTime() - days * 864e5);
   const [settings, messages, inboundCount, knowledgeCount, examples] = await Promise.all([
@@ -34,6 +37,20 @@ r.get('/performance', asyncHandler(async (req, res) => {
     timeZone: settings.businessHours?.timezone || 'UTC',
     settings: settings.toObject(), demoAI: isDemoAI(), knowledgeCount, examples,
   }));
+}));
+
+// ---- Prompt cache: how much was read from it, and does it pay for itself? ----
+
+r.get('/cache', asyncHandler(async (req, res) => {
+  const days = daysOf(req);
+  const now = new Date();
+  const [settings, calls] = await Promise.all([
+    Setting.get(),
+    // The ideas have their own prompt, so they never share this cache.
+    AiCall.find({ createdAt: { $gte: new Date(now.getTime() - days * 864e5) }, source: { $ne: 'ideas' } })
+      .select('model inputTokens outputTokens cacheReadTokens cacheWriteTokens costUsd attempts createdAt').lean(),
+  ]);
+  res.json(computeCache({ calls, settings, days, now, timeZone: settings.businessHours?.timezone || 'UTC' }));
 }));
 
 // ---- Improve: drafts a person changed, threw away, or the AI was unsure about ----

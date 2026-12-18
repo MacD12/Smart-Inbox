@@ -81,9 +81,11 @@ export function languageName(code = 'en') {
 }
 
 function buildSystemPrompt({ businessName, tone, knowledge, defaultLanguage = 'en', bookingUrl = '' }) {
-  // Always in the same order, so the prompt stays identical between messages and is read from the cache.
+  // This text is cached: one different character means paying for all of it again. So nothing in it may change from
+  // message to message (no dates, counters or customer details), and the items are sorted by their whole text: the
+  // order in the database does not matter, even for two items with the same title.
   const kb = knowledge.length
-    ? [...knowledge].sort((a, b) => (a.title < b.title ? -1 : a.title > b.title ? 1 : 0)).map((k) => `### ${k.title}${k.handoff ? ' [a team member confirms: needs_human=true]' : ''}\n${k.content}`).join('\n\n')
+    ? knowledge.map((k) => `### ${k.title}${k.handoff ? ' [a team member confirms: needs_human=true]' : ''}\n${k.content}`).sort().join('\n\n')
     : '(empty)';
   return `You are the customer messaging assistant for ${businessName}. You read incoming emails and WhatsApp messages, classify them, and draft replies.
 
@@ -159,10 +161,9 @@ export async function analyzeMessage({ channel, contact, history = [], text, set
   const quote = buildQuote(text, prices, { now });
   const quotePrompt = quote && `A quote worked out from our live price list for this message. Its prices and totals are correct: use them, write it in the customer's language, and keep the card layout for the packages. It was made by simple rules, so if it misses what the customer asked for, answer their question from the knowledge base prices instead:\n\n${quote.text}`;
   const prompt = {
-    // Stable system prompt first so prompt caching can reuse it across messages.
-    // Examples change per message, so they come after the cached block.
+    // The cached block first (callClaude marks it). Examples and the quote change per message, so they come after it.
     system: [
-      { type: 'text', text: buildSystemPrompt({ businessName, tone: settings.tone, knowledge, defaultLanguage, bookingUrl: settings.emailBranding?.bookingUrl }), cache_control: { type: 'ephemeral' } },
+      { type: 'text', text: buildSystemPrompt({ businessName, tone: settings.tone, knowledge, defaultLanguage, bookingUrl: settings.emailBranding?.bookingUrl }) },
       ...(examplesPrompt ? [{ type: 'text', text: examplesPrompt }] : []),
       ...(quotePrompt ? [{ type: 'text', text: quotePrompt }] : []),
     ],
@@ -174,13 +175,13 @@ export async function analyzeMessage({ channel, contact, history = [], text, set
   const { model } = config.claude;
   const second = config.claude.escalateModel === model ? '' : config.claude.escalateModel;
   let route = quote && second ? 'claude_escalated' : 'claude';
-  let result = await callClaude(route === 'claude' ? model : second, prompt);
+  let result = await callClaude(route === 'claude' ? model : second, prompt, settings);
   const attempts = [result.used];
   if (!result.answer) return backup(result.why, attempts);
 
   let unchecked = ''; // the stronger model was needed but could not answer
   if (route === 'claude' && second && needsEscalation(result.answer, settings)) {
-    const better = await callClaude(second, prompt);
+    const better = await callClaude(second, prompt, settings);
     attempts.push(better.used);
     if (better.answer) { result = better; route = 'claude_escalated'; } else unchecked = `${better.why} This is the first model's answer, please check it.`;
   }
@@ -204,10 +205,21 @@ export function needsEscalation(answer, settings) {
 }
 
 /**
+ * How long Claude keeps the cached block (undefined = do not cache). Writing it costs extra (25% for 5 minutes, double
+ * for 1 hour) and reading it costs almost nothing, so it only pays when the next message to the same model comes soon
+ * enough. The second model is asked rarely, so it has its own switch; cacheStats.js measures whether it pays.
+ */
+export function cacheControl(model, settings) {
+  if (model !== config.claude.model && !settings?.cacheEscalateModel) return undefined;
+  return settings?.cacheTtl === '5m' ? { type: 'ephemeral' } : { type: 'ephemeral', ttl: '1h' };
+}
+
+/**
  * One request to one model. Returns { answer, used } or, when there is no usable answer, { why, used }.
  * used: model, tokens, cost and time. A declined or unreadable answer is paid for too, so it is counted the same way.
  */
-async function callClaude(model, prompt) {
+async function callClaude(model, { system: [rules, ...perMessage], messages }, settings) {
+  const cache = cacheControl(model, settings);
   const { effort, maxTokens, timeout, backupModel } = modelSettings(model);
   const started = performance.now();
   const used = (response, errorCode) => ({
@@ -220,7 +232,8 @@ async function callClaude(model, prompt) {
       model,
       max_tokens: maxTokens,
       ...(backupModel && { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' }),
-      ...prompt,
+      system: [cache ? { ...rules, cache_control: cache } : rules, ...perMessage],
+      messages,
       output_config: { effort, format: { type: 'json_schema', schema: ANALYSIS_SCHEMA } },
     }, { timeout });
 

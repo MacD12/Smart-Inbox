@@ -141,6 +141,11 @@ complaint or its confidence is below the limit in **Settings** (60%). Messages w
 Leave `CLAUDE_MODEL_ESCALATE=` empty to use one model only. If you set another `CLAUDE_MODEL`, there is no second
 model unless you name one. `CLAUDE_MAX_TOKENS` (default 1200) is the longest answer of these two models.
 
+**Prompt cache.** The knowledge base is the first, cached part of every request and is identical from call to call.
+`cacheTtl` (**Settings → AI cost**, default 1 hour) says how long Claude keeps it. The second model is asked rarely, so
+its cache has its own switch, `cacheEscalateModel`, which is off by default. **AI agent → Performance → Prompt cache**
+shows the share read from the cache per day and, for each model, whether the cache pays for itself.
+
 ### 2. Gmail and 3. WhatsApp
 
 **Follow the step-by-step guide: [docs/SETUP-GUIDE.md](docs/SETUP-GUIDE.md)** (Gmail = Part 4, WhatsApp = Part 5).

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api.js';
 import { useI18n } from '../i18n/context.js';
-import { contactLabel, niceMax } from '../format.js';
+import { contactLabel, niceMax, tipPosition } from '../format.js';
 import { ChannelPill, CategoryPill } from '../components/Pills.jsx';
+import CacheCard from '../components/CacheCard.jsx';
 
 const CATEGORIES = ['faq', 'lead', 'support', 'payment', 'project_update', 'complaint', 'personal', 'other'];
 const SERIES = ['auto', 'approved', 'edited', 'rejected']; // fixed order = fixed colour slot (see styles.css --s1..--s4)
@@ -67,6 +68,8 @@ function Performance({ tick, goTo }) {
         <p className="muted small">{t('agent.daily.help')}</p>
         <DailyChart daily={p.daily} />
       </div>
+
+      <CacheCard days={days} tick={tick} />
 
       <div className="grid2">
         <div className="card">
@@ -200,13 +203,6 @@ function DailyChart({ daily }) {
       )}
     </div>
   );
-}
-
-/** Put the tooltip beside the hovered column, on the side with more room, so it never leaves the chart. */
-function tipPosition(i, n) {
-  return (i + 0.5) / n > 0.5
-    ? { right: `calc(${(1 - i / n) * 100}% + 6px)` }
-    : { left: `calc(${((i + 1) / n) * 100}% + 6px)` };
 }
 
 /** Single series: of the drafts a person reviewed, how many were sent as written, per confidence band. */
