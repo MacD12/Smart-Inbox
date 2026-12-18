@@ -15,6 +15,7 @@ const body = z.object({
   channelModes: z.object({ email: mode, whatsapp: mode }),
   autoSendCategories: z.array(z.enum(CATEGORIES)),
   confidenceThreshold: z.number().min(0.5).max(1),
+  escalateBelowConfidence: z.number().min(0).max(1),
   businessHours: z.object({
     timezone: z.string(),
     start: z.string().regex(/^\d{2}:\d{2}$/),
@@ -55,6 +56,7 @@ r.get('/', asyncHandler(async (_req, res) => {
     system: {
       aiMode: isDemoAI() ? 'offline-demo' : 'claude',
       model: isDemoAI() ? null : config.claude.model,
+      escalateModel: isDemoAI() ? null : config.claude.escalateModel || null,
       gmailConnected: gmailActive(),
       emailProvider: emailProvider(),
       emailConnected: emailActive(),

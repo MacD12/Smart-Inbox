@@ -165,6 +165,17 @@ templates only). With Claude it understands any message, in any language.
 **✅ Check:** dashboard → **Connections** → "AI brain" says **Connected** and names the Claude model. The page
 really checks the key: it says **Problem**, with the reason, when the key has expired or the credit is used up.
 
+**Which model answers?** Two lines in `backend/.env` decide it (restart the server after a change):
+
+| Setting | Default | What it does |
+|---|---|---|
+| `CLAUDE_MODEL` | `claude-haiku-5-5` | Answers every message. Fast and cheap |
+| `CLAUDE_MODEL_ESCALATE` | `claude-sonnet-5-5` | Stronger. Used for complaints, price quotes and unsure answers. Empty = never |
+| `CLAUDE_MAX_TOKENS` | `1200` | Longest answer of these two models. Raise it to `4000` if a draft says "too long and was cut off" |
+
+"Unsure" means a confidence below 60%. Change it on the **Settings** page: a higher value uses the stronger model
+more often and costs more. With another `CLAUDE_MODEL` (for example Opus), there is no second model unless you name one.
+
 **If Claude stops answering** (expired key, no credit, no internet), no message is lost: the simple backup brain
 writes the draft, and that draft always waits for a person, even on a channel that sends automatically.
 

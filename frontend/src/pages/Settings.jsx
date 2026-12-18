@@ -30,10 +30,10 @@ export default function Settings() {
   async function save() {
     setError('');
     try {
-      const { killSwitch, channelModes, autoSendCategories, confidenceThreshold, businessHours, awayEnabled, awayMessage, maxAutoRepliesPerContactPerHour, whatsappDebounceSeconds, tone, emailBranding } = s;
+      const { killSwitch, channelModes, autoSendCategories, confidenceThreshold, escalateBelowConfidence, businessHours, awayEnabled, awayMessage, maxAutoRepliesPerContactPerHour, whatsappDebounceSeconds, tone, emailBranding } = s;
       const updated = await api('/settings', {
         method: 'PUT',
-        body: { killSwitch, channelModes, autoSendCategories, confidenceThreshold, businessHours, awayEnabled: awayEnabled !== false, awayMessage, awayMessages, defaultLanguage, maxAutoRepliesPerContactPerHour, whatsappDebounceSeconds, tone, emailBranding },
+        body: { killSwitch, channelModes, autoSendCategories, confidenceThreshold, escalateBelowConfidence, businessHours, awayEnabled: awayEnabled !== false, awayMessage, awayMessages, defaultLanguage, maxAutoRepliesPerContactPerHour, whatsappDebounceSeconds, tone, emailBranding },
       });
       setS({ ...s, awayMessages: updated.awayMessages || {} }); // server drops empty translations
       setSaved(t('settings.saved'));
@@ -84,6 +84,14 @@ export default function Settings() {
         <label>{t('settings.minConfidence')} <b>{Math.round(s.confidenceThreshold * 100)}%</b>
           <input type="range" min="0.5" max="1" step="0.01" value={s.confidenceThreshold} onChange={(e) => set({ confidenceThreshold: Number(e.target.value) })} />
         </label>
+        {s.system.escalateModel && (
+          <>
+            <label>{t('settings.escalate')} <b>{Math.round(s.escalateBelowConfidence * 100)}%</b>
+              <input type="range" min="0" max="1" step="0.05" value={s.escalateBelowConfidence} onChange={(e) => set({ escalateBelowConfidence: Number(e.target.value) })} />
+            </label>
+            <p className="muted small">{t('settings.escalate.help', { model: s.system.escalateModel })}</p>
+          </>
+        )}
         <label>{t('settings.maxPerHour')}
           <input type="number" min="1" max="50" value={s.maxAutoRepliesPerContactPerHour} onChange={(e) => set({ maxAutoRepliesPerContactPerHour: Number(e.target.value) })} />
         </label>

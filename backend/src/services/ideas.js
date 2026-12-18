@@ -1,4 +1,4 @@
-import { config } from '../config.js';
+import { config, modelSettings } from '../config.js';
 import { answerText, explainClaudeError, getClient, languageName } from './ai.js';
 import { errorCodeOf, readUsage } from './aiCalls.js';
 import { IDEA_AREAS } from '../models/index.js';
@@ -76,25 +76,25 @@ Rules:
  */
 export async function askForIdeas(input, { onCall = () => {} } = {}) {
   const { system, content } = buildIdeasRequest(input);
+  const model = config.claude.escalateModel || config.claude.model; // rare and needs judgement: the stronger model
   const started = performance.now();
   const measure = (res, errorCode) => ({
-    route: 'claude', model: res?.model || config.claude.model, ok: !errorCode, errorCode, stopReason: res?.stop_reason ?? undefined,
-    latencyMs: Math.round(performance.now() - started), ...readUsage(res, config.claude.model),
+    route: 'claude', model: res?.model || model, ok: !errorCode, errorCode, stopReason: res?.stop_reason ?? undefined,
+    latencyMs: Math.round(performance.now() - started), ...readUsage(res, model),
   });
   let response;
   try {
     response = await getClient().beta.messages.create({
-      model: config.claude.model,
+      model,
       max_tokens: 16000,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
+      ...(modelSettings(model).backupModel && { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' }),
       system,
       messages: [{ role: 'user', content }],
       output_config: { effort: 'medium', format: { type: 'json_schema', schema: IDEA_SCHEMA } },
     }, { timeout: 120_000, maxRetries: 1 });
   } catch (err) {
     await onCall(measure(null, errorCodeOf(err)));
-    throw new Error(explainClaudeError(err), { cause: err });
+    throw new Error(explainClaudeError(err, model), { cause: err });
   }
   let list = null;
   try { list = JSON.parse(answerText(response)).ideas; } catch { /* reported below */ }

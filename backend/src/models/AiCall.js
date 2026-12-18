@@ -12,6 +12,19 @@ export const AI_ROUTES = ['skipped', 'local', 'claude', 'claude_escalated', 'fal
 // inbound = a real customer message, try = Agent → Try it, test = Simulator, ideas = AI brain → ideas
 export const AI_SOURCES = ['inbound', 'try', 'test', 'ideas'];
 
+const usage = {
+  model: String,
+  ok: { type: Boolean, default: true },
+  errorCode: String, // a short code, never the text of the error
+  stopReason: String,
+  latencyMs: { type: Number, default: 0 },
+  inputTokens: { type: Number, default: 0 }, // not from the cache; all input = input + cacheRead + cacheWrite
+  outputTokens: { type: Number, default: 0 },
+  cacheReadTokens: { type: Number, default: 0 },
+  cacheWriteTokens: { type: Number, default: 0 },
+  costUsd: { type: Number, default: 0 }, // null = used a model that has no price in config.js
+};
+
 /** One AI decision: who answered, how long it took and what it cost. Never store message text here. */
 const aiCallSchema = new mongoose.Schema(
   {
@@ -19,16 +32,9 @@ const aiCallSchema = new mongoose.Schema(
     message: { type: mongoose.Schema.Types.ObjectId, ref: 'Message' }, // the customer's message
     channel: { type: String, enum: ['email', 'whatsapp'] },
     route: { type: String, enum: AI_ROUTES, required: true },
-    model: String,
-    ok: { type: Boolean, default: true },
-    errorCode: String, // a short code, never the text of the error
-    stopReason: String,
-    latencyMs: { type: Number, default: 0 },
-    inputTokens: { type: Number, default: 0 }, // not from the cache; all input = input + cacheRead + cacheWrite
-    outputTokens: { type: Number, default: 0 },
-    cacheReadTokens: { type: Number, default: 0 },
-    cacheWriteTokens: { type: Number, default: 0 },
-    costUsd: { type: Number, default: 0 }, // null = used a model that has no price in config.js
+    ...usage,
+    // Only when two models were asked: each call by itself. The numbers above are then both together.
+    attempts: { type: [new mongoose.Schema(usage, { _id: false })], default: undefined },
     category: { type: String, enum: CATEGORIES },
     language: String,
     confidence: Number,

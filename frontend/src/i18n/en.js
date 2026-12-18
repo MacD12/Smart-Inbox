@@ -209,6 +209,8 @@ export default {
   'settings.autoTypes': 'Message types allowed to auto-send',
   'settings.neverAuto': 'Complaints, payments and personal messages are never auto-sent.',
   'settings.minConfidence': 'Minimum AI confidence:',
+  'settings.escalate': 'Ask the stronger AI model when confidence is below:',
+  'settings.escalate.help': 'The stronger model ({model}) then answers the message once more. Complaints and price quotes always use it. A higher value costs more.',
   'settings.maxPerHour': 'Max auto-replies per contact per hour (loop protection)',
   'settings.debounce': 'WhatsApp: wait for more messages (seconds)',
   'settings.debounce.help': 'When a customer sends several short messages, the agent waits until they stop writing and answers them all in one reply. 0 = answer each message straight away.',

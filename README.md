@@ -127,13 +127,19 @@ MONGODB_URI_TEST=mongodb://localhost:27017/si-test npm test  # + end-to-end API 
 ### 1. Claude (the AI)
 
 1. Create an API key in the Claude Console (https://platform.claude.com).
-2. In `backend/.env` set `ANTHROPIC_API_KEY=...`. `CLAUDE_MODEL` defaults to `claude-opus-5-5`.
+2. In `backend/.env` set `ANTHROPIC_API_KEY=...`. The models are already chosen (see below).
 3. Restart the server. Settings will show **AI: Claude**.
 
-One Claude call per message does both the tagging and the reply, using **structured outputs**
-(a JSON schema), so the response is always valid JSON. The knowledge base sits in a cached system
-prompt, so repeated messages cost less. If Claude is unreachable, rate-limited, or declines a
-message, the message is safely routed to a person instead of being auto-sent.
+One Claude call does both the tagging and the reply, using **structured outputs** (a JSON schema), so the
+response is always valid JSON. The knowledge base sits in a cached system prompt, so repeated messages cost less.
+If Claude is unreachable, rate-limited, or declines a message, the message is safely routed to a person instead of
+being auto-sent.
+
+**Two models.** `CLAUDE_MODEL` (default `claude-haiku-5-5`, fast and cheap) answers every message.
+`CLAUDE_MODEL_ESCALATE` (default `claude-sonnet-5-5`, stronger) answers once more when the first answer is a
+complaint or its confidence is below the limit in **Settings** (60%). Messages with a price quote go straight to it.
+Leave `CLAUDE_MODEL_ESCALATE=` empty to use one model only. If you set another `CLAUDE_MODEL`, there is no second
+model unless you name one. `CLAUDE_MAX_TOKENS` (default 1200) is the longest answer of these two models.
 
 ### 2. Gmail and 3. WhatsApp
 

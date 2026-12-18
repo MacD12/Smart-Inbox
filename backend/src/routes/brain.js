@@ -4,7 +4,7 @@ import mongoose from 'mongoose';
 import { z } from 'zod';
 import { AuditLog, Conversation, Idea, IDEA_STATUSES, KnowledgeItem, Message, Setting, TrainingExample } from '../models/index.js';
 import { asyncHandler } from '../middleware/auth.js';
-import { config, isDemoAI } from '../config.js';
+import { config, isDemoAI, modelNames } from '../config.js';
 import { claudeState } from '../services/ai.js';
 import { compareAccepted, computeBrain } from '../services/brain.js';
 import { recordAiCall } from '../services/aiCalls.js';
@@ -54,7 +54,7 @@ r.get('/', asyncHandler(async (req, res) => {
   res.json({
     ...brain,
     businessName: config.businessName,
-    ai: { demo: isDemoAI(), model: config.claude.model, lastError: claudeState.lastError },
+    ai: { demo: isDemoAI(), model: modelNames(), lastError: claudeState.lastError },
     accepted: compareAccepted(performance.totals, previous.totals),
     skills: performance.byCategory.filter((c) => c.reviewed > 0).map((c) => ({ key: c.key, ...compareAccepted(c, before.get(c.key)) })),
     toReview: performance.training.toReview,

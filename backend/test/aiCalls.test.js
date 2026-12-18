@@ -22,9 +22,9 @@ const apiError = (status, type, details) => Anthropic.APIError.generate(status, 
 const answer = (result) => setClaudeClient({ beta: { messages: { create: async () => { if (result instanceof Error) throw result; return result; } } } });
 const ask = () => analyzeMessage({ channel: 'email', contact: { name: 'Anna' }, text: 'Is there wifi?', settings: { tone: 'Friendly' }, knowledge: [{ title: 'Wi-Fi', tags: ['wifi'], content: 'Yes, free Wi-Fi.' }], businessName: 'Surf School' });
 
-const real = { warn: console.warn, model: config.claude.model };
+const real = { warn: console.warn, model: config.claude.model, escalateModel: config.claude.escalateModel };
 let warned;
-beforeEach(() => { config.claude.apiKey = 'test-key'; config.claude.model = 'claude-opus-5-5'; warned = []; console.warn = (text) => warned.push(String(text)); });
+beforeEach(() => { config.claude.apiKey = 'test-key'; Object.assign(config.claude, { model: 'claude-opus-5-5', escalateModel: '' }); warned = []; console.warn = (text) => warned.push(String(text)); });
 
 // ---- Cost ----
 
@@ -137,10 +137,25 @@ test('ideas: good, declined and failed requests are all measured', async () => {
   assert.equal(calls[3].costUsd, 0);
 });
 
+test('ideas: the stronger model writes them, without a backup model when it has none', async () => {
+  const now = new Date();
+  const input = { brain: computeBrain({ knowledge: [], examples: [], now, days: 30 }), performance: computePerformance({ messages: [], now }) };
+  const sent = [];
+  setClaudeClient({ beta: { messages: { create: async (body) => { sent.push(body); return message({ content: [{ type: 'text', text: '{"ideas":[]}' }] }); } } } });
+  for (const second of ['claude-sonnet-5-5', '']) {
+    Object.assign(config.claude, { model: 'claude-haiku-5-5', escalateModel: second });
+    await askForIdeas(input).catch(() => {});
+  }
+  assert.deepEqual(sent.map((b) => [b.model, b.fallbacks, b.max_tokens]), [['claude-sonnet-5-5', 'default', 16000], ['claude-haiku-5-5', undefined, 16000]]);
+});
+
 test('AiCall has no field that could hold the text of a message', () => {
   assert.deepEqual(Object.keys(AiCall.schema.paths).sort(), [
-    '__v', '_id', 'cacheReadTokens', 'cacheWriteTokens', 'category', 'channel', 'confidence', 'conversation', 'costUsd', 'createdAt', 'decision',
+    '__v', '_id', 'attempts', 'cacheReadTokens', 'cacheWriteTokens', 'category', 'channel', 'confidence', 'conversation', 'costUsd', 'createdAt', 'decision',
     'errorCode', 'inputTokens', 'language', 'latencyMs', 'message', 'model', 'ok', 'outputTokens', 'route', 'source', 'stopReason', 'updatedAt',
+  ]);
+  assert.deepEqual(Object.keys(AiCall.schema.path('attempts').schema.paths).sort(), [
+    'cacheReadTokens', 'cacheWriteTokens', 'costUsd', 'errorCode', 'inputTokens', 'latencyMs', 'model', 'ok', 'outputTokens', 'stopReason',
   ]);
 });
 
@@ -164,7 +179,7 @@ before(async () => {
 after(async () => {
   console.warn = real.warn;
   config.claude.apiKey = '';
-  config.claude.model = real.model;
+  Object.assign(config.claude, { model: real.model, escalateModel: real.escalateModel });
   setClaudeClient(undefined);
   if (skip) return;
   server.close();
@@ -191,6 +206,33 @@ test('one record per message, marked as real, simulator or "try it"', { skip }, 
   assert.equal(String(second.conversation), sim.conversationId);
   assert.equal(third.conversation, undefined);
   assert.doesNotMatch(JSON.stringify(calls), /private|Dear Anna/);
+});
+
+test('two models: both calls are saved with the decision; one call saves no list', { skip }, async () => {
+  const { processInbound } = await import('../src/services/pipeline.js');
+  Object.assign(config.claude, { model: 'claude-haiku-5-5', escalateModel: 'claude-sonnet-5-5' });
+  setClaudeClient({ beta: { messages: { create: async (body) => message({ model: body.model, content: [{ type: 'text', text: JSON.stringify({ ...good, confidence: body.model.includes('haiku') ? 0.3 : 0.9 }) }] }) } } });
+  const last = async (email) => {
+    await processInbound({ channel: 'email', from: { email }, text: 'Is there wifi?' });
+    return AiCall.findOne().sort({ createdAt: -1 }).lean();
+  };
+  const two = await last('two@example.com');
+  assert.deepEqual([two.route, two.model, two.inputTokens, two.confidence], ['claude_escalated', 'claude-sonnet-5-5', 800, 0.9]);
+  assert.deepEqual(two.attempts.map((x) => [x.model, x.inputTokens, x.cacheReadTokens]), [['claude-haiku-5-5', 400, 10_000], ['claude-sonnet-5-5', 400, 10_000]]);
+  await Setting.updateOne({ key: 'global' }, { escalateBelowConfidence: 0.2 });
+  const one = await last('one@example.com');
+  await Setting.updateOne({ key: 'global' }, { escalateBelowConfidence: 0.6 });
+  assert.deepEqual([one.route, one.model, one.attempts], ['claude', 'claude-haiku-5-5', undefined]);
+});
+
+test('settings: the limit for the second model can be changed, and only to 0-100%', { skip }, async () => {
+  Object.assign(config.claude, { model: 'claude-haiku-5-5', escalateModel: 'claude-sonnet-5-5' });
+  const call = async (method, body) => (await fetch(`${base}/settings`, { method, headers: { 'content-type': 'application/json', 'x-admin-token': 'test-token' }, body: body && JSON.stringify(body) }));
+  const s = await (await call('GET')).json();
+  assert.deepEqual([s.escalateBelowConfidence, s.system.model, s.system.escalateModel], [0.6, 'claude-haiku-5-5', 'claude-sonnet-5-5']);
+  assert.equal((await (await call('PUT', { escalateBelowConfidence: 0.7 })).json()).escalateBelowConfidence, 0.7);
+  assert.equal((await call('PUT', { escalateBelowConfidence: 1.2 })).status, 400);
+  await call('PUT', { escalateBelowConfidence: 0.6 });
 });
 
 test('live updates: the dashboard is told about each call', { skip }, async () => {

@@ -12,6 +12,8 @@ const settingSchema = new mongoose.Schema(
     // Categories allowed to auto-send when the channel is in "auto" mode
     autoSendCategories: { type: [String], default: ['faq'] },
     confidenceThreshold: { type: Number, default: 0.85, min: 0, max: 1 },
+    // Below this confidence the stronger Claude model (CLAUDE_MODEL_ESCALATE) answers again, once.
+    escalateBelowConfidence: { type: Number, default: 0.6, min: 0, max: 1 },
     businessHours: {
       timezone: { type: String, default: 'Asia/Colombo' },
       start: { type: String, default: '09:00' },

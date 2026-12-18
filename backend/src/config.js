@@ -48,6 +48,28 @@ export function loadPrices(json = '', table = PRICES) {
   return out;
 }
 
+const DEFAULT_MODEL = 'claude-haiku-5-5';
+const claudeModel = (process.env.CLAUDE_MODEL || DEFAULT_MODEL).trim();
+// The stronger second model belongs to the default one. With another CLAUDE_MODEL there is no second model unless
+// CLAUDE_MODEL_ESCALATE names it: "escalating" from Opus to Sonnet would be a step down.
+const escalateModel = (process.env.CLAUDE_MODEL_ESCALATE ?? (claudeModel === DEFAULT_MODEL ? 'claude-sonnet-5-5' : '')).trim();
+const maxTokens = Math.max(500, Number(process.env.CLAUDE_MAX_TOKENS) || 1200);
+
+/**
+ * Fixed request settings per model. Never change "effort" from one message to the next: that can throw away the
+ * prompt cache, and the whole knowledge base is then paid for again.
+ * maxTokens: thinking and reply together. Too low and long replies are cut off; unused tokens are not paid for.
+ * backupModel: when a safety filter declines a message, the API lets another Claude model answer in the same call.
+ *   Haiku 5.5 does not have this.
+ */
+const MODEL_SETTINGS = {
+  'claude-haiku-5-5': { effort: 'low', maxTokens, timeout: 30_000, backupModel: false },
+  'claude-sonnet-5-5': { effort: 'low', maxTokens, timeout: 30_000, backupModel: true },
+};
+// Any other model, such as Opus: it thinks longer, so it keeps more room and time.
+const OTHER_MODELS = { effort: 'low', maxTokens: 16_000, timeout: 60_000, backupModel: true };
+export const modelSettings = (model) => MODEL_SETTINGS[model] ?? OTHER_MODELS;
+
 export const config = {
   port: Number(process.env.PORT || 4000),
   mongoUri: process.env.MONGODB_URI || 'mongodb://localhost:27017/smart-inbox',
@@ -60,7 +82,8 @@ export const config = {
   businessName: process.env.BUSINESS_NAME || 'Our business',
   claude: {
     apiKey: testRun ? '' : (process.env.ANTHROPIC_API_KEY || '').trim(),
-    model: process.env.CLAUDE_MODEL || 'claude-opus-5-5',
+    model: claudeModel, // every message
+    escalateModel, // a second, stronger try for unsure answers, complaints and quotes; '' = none
     prices: loadPrices(process.env.CLAUDE_PRICES),
   },
   gmail: {
@@ -109,4 +132,6 @@ export const config = {
 };
 
 /** True when no Claude credentials are configured: the app uses the offline rule-based brain. */
+/** The models in use, for people to read: "claude-haiku-5-5 + claude-sonnet-5-5". */
+export const modelNames = () => [...new Set([config.claude.model, config.claude.escalateModel])].filter(Boolean).join(' + ');
 export const isDemoAI = () => !config.claude.apiKey;

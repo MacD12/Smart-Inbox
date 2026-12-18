@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { config, isDemoAI } from './config.js';
+import { config, isDemoAI, modelNames } from './config.js';
 import { createApp } from './app.js';
 import { loadGmailCredentials, gmailActive, gmailConfigured, gmailState } from './channels/gmail.js';
 import { whatsappActive } from './channels/whatsapp.js';
@@ -28,7 +28,7 @@ async function main() {
 
   createApp().listen(config.port, () => {
     console.log(`Smart Inbox API on http://localhost:${config.port}`);
-    console.log(`AI: ${isDemoAI() ? 'offline demo brain (set ANTHROPIC_API_KEY to use Claude)' : config.claude.model}`);
+    console.log(`AI: ${isDemoAI() ? 'offline demo brain (set ANTHROPIC_API_KEY to use Claude)' : modelNames()}`);
     const email = emailProvider() === 'imap'
       ? `IMAP/SMTP ${emailActive() ? `connected (${config.imap.user})` : imapConfigured() ? 'switched off (IMAP_ENABLED=false)' : 'not set up (fill in the IMAP settings in .env)'}`
       : `Gmail ${gmailActive() ? `connected${gmailState.account ? ` (${gmailState.account})` : ''}` : 'simulated'}`;

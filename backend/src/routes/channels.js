@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { config, isDemoAI } from '../config.js';
+import { config, isDemoAI, modelNames } from '../config.js';
 import { AuditLog } from '../models/index.js';
 import { asyncHandler } from '../middleware/auth.js';
 import { bus } from '../services/events.js';
@@ -25,7 +25,7 @@ r.get('/', asyncHandler(async (_req, res) => {
   const { refreshToken, ...gmail } = gmailState; // never send the token to the browser
   res.json({
     publicUrl: config.publicUrl || null,
-    ai: { mode: isDemoAI() ? 'offline-demo' : 'claude', model: isDemoAI() ? null : config.claude.model, check: aiCheck, lastError: claudeState.lastError, lastErrorAt: claudeState.lastErrorAt },
+    ai: { mode: isDemoAI() ? 'offline-demo' : 'claude', model: isDemoAI() ? null : modelNames(), check: aiCheck, lastError: claudeState.lastError, lastErrorAt: claudeState.lastErrorAt },
     email: { provider },
     imap: {
       ...imapState,

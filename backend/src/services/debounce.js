@@ -9,7 +9,7 @@ import { Conversation, Message } from '../models/index.js';
  * restart startDebounce() finds the waiting messages again and nothing is lost.
  */
 
-const LEASE_MS = 5 * 60_000; // longer than the slowest AI call with its retries
+const LEASE_MS = 8 * 60_000; // longer than two slow AI calls (first and second model) with their retries
 const BUSY_RETRY_MS = 2000; // another message of this chat is being answered right now
 const FAILED_RETRY_MS = 30_000;
 const SWEEP_MS = 60_000;
