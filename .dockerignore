@@ -1,0 +1,9 @@
+# Never in the image: keys, git history, and packages installed for another computer.
+**/.env
+**/.env.*
+!**/.env.example
+**/node_modules
+.git
+
+**/dist
+**/*.log

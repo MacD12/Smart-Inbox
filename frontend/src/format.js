@@ -9,6 +9,13 @@ export function niceMax(n) {
   return [1, 2, 4, 6, 8, 10].map((m) => m * step).find((v) => v >= n);
 }
 
+/** Top of a chart axis for small amounts of money: $0.0137 -> $0.02. */
+export function niceMaxUsd(n) {
+  if (n <= 0.001) return 0.001;
+  const step = 10 ** Math.floor(Math.log10(n));
+  return [1, 2, 4, 6, 8, 10].map((m) => m * step).find((v) => v >= n * (1 - 1e-9));
+}
+
 /** Put the tooltip beside the hovered column, on the side with more room, so it never leaves the chart. */
 export function tipPosition(i, n) {
   return (i + 0.5) / n > 0.5

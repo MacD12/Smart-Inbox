@@ -287,7 +287,7 @@ button.big { width: 100%; height: 46px; display: inline-flex; align-items: cente
 /* ============================================================
    AI agent page. Chart colours: validated categorical slots 1-4 (blue, orange, aqua, yellow), fixed order.
    ============================================================ */
-.agent { --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --grid: #eef1f5; max-width: 1140px; }
+.agent { --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #7c4ddb; --grid: #eef1f5; max-width: 1140px; }
 .agent-tabs { margin: 4px 0 20px; }
 .agent .period { justify-content: flex-start; gap: 12px; margin-bottom: 16px; }
 .agent-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
@@ -303,7 +303,7 @@ button.big { width: 100%; height: 46px; display: inline-flex; align-items: cente
 .viz .legend .link { margin-left: auto; font-size: 13px; }
 .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 .sw.s1, .seg.s1 { background: var(--s1); } .sw.s2, .seg.s2 { background: var(--s2); }
-.sw.s3, .seg.s3 { background: var(--s3); } .sw.s4, .seg.s4 { background: var(--s4); }
+.sw.s3, .seg.s3 { background: var(--s3); } .sw.s4, .seg.s4 { background: var(--s4); } .sw.s5, .seg.s5 { background: var(--s5); }
 .cols-wrap { display: grid; grid-template-columns: 32px 1fr; height: 200px; padding-bottom: 22px; }
 .y-axis { display: flex; flex-direction: column; justify-content: space-between; font-size: 11px; color: var(--muted); text-align: right; padding-right: 6px; transform: translateY(-6px); height: 100%; }
 .cols { position: relative; display: flex; align-items: flex-end; height: 100%; border-bottom: 1px solid #d5dae1; }
@@ -319,6 +319,11 @@ button.big { width: 100%; height: 46px; display: inline-flex; align-items: cente
 .tip div { display: flex; align-items: center; gap: 2px; } .tip div span { margin-left: auto; font-weight: 600; padding-left: 10px; }
 
 .cache .viz { margin-bottom: 20px; }
+.workload .viz { margin-bottom: 20px; } .workload h4 { margin: 18px 0 8px; font-size: 13px; }
+.workload .money { grid-template-columns: 52px 1fr; height: 130px; }
+.workload table.data th { white-space: normal; vertical-align: bottom; }
+.workload .budget { display: grid; gap: 6px; margin-bottom: 20px; font-size: 13px; }
+.workload .meter-fill.warning { background: var(--warn); } .workload .meter-fill.stop { background: var(--danger); }
 .cache-models table.data th, .cache-models table.data td { white-space: normal; } .cache-models td small { display: block; }
 .cache-models .state, .readiness .state { white-space: normal; border-radius: 12px; } .cache-models .state::before, .readiness .state::before { flex: none; }
 .flags { margin: 8px 0 0; padding: 8px 12px 8px 28px; border-radius: 10px; background: var(--warn-soft); color: var(--warn); font-size: 13px; }

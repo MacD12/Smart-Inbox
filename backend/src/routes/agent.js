@@ -11,6 +11,7 @@ import { aiLimits, aiStatus } from '../services/budget.js';
 import { computeCache } from '../services/cacheStats.js';
 import { decide } from '../services/rules.js';
 import { computePerformance, pickExamples } from '../services/training.js';
+import { computeWorkload } from '../services/workload.js';
 import { expandPrices, getPriceItems, loadAgentKnowledge, priceTokenError } from '../services/priceSync.js';
 
 /** Agent page: performance tracking, the "Improve" review queue, training examples and a dry-run tester. */
@@ -43,6 +44,19 @@ r.get('/performance', asyncHandler(async (req, res) => {
     timeZone: settings.businessHours?.timezone || 'UTC',
     settings: settings.toObject(), demoAI: isDemoAI(), knowledgeCount, examples,
   }));
+}));
+
+// ---- Workload: who answered the messages, and what did it cost? ----
+
+r.get('/workload', asyncHandler(async (req, res) => {
+  const days = daysOf(req);
+  const now = new Date();
+  const [settings, status, calls] = await Promise.all([
+    Setting.get(),
+    aiStatus(now),
+    AiCall.find({ createdAt: { $gte: new Date(now.getTime() - days * 864e5) } }).select('route source decision costUsd createdAt').lean(),
+  ]);
+  res.json({ ...computeWorkload({ calls, days, now, timeZone: settings.businessHours?.timezone || 'UTC' }), periods: status.periods });
 }));
 
 // ---- Prompt cache: how much was read from it, and does it pay for itself? ----

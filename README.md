@@ -29,7 +29,7 @@ simulates sending, so you can try every screen before connecting Gmail, WhatsApp
 | Audit log | Every message received, reply sent and setting changed is recorded |
 | Test a message | Send pretend messages through the real pipeline to see the decision and the reason |
 | AI brain page | A map of what the agent knows by topic, what it learned lately, growth charts, skill by message type, and the questions that still need an answer. **Ideas:** write your own and let Claude improve it, or ask Claude for new ones, then add them to the knowledge base. **Client view:** a read-only full screen (print or PDF) that hides words copied from customers' messages |
-| AI agent page | **Performance:** daily chart of what happened to the AI's replies (sent alone / sent as written / edited / rejected), acceptance rates by message type, channel and language, a confidence check, and plain-language tips. **Improve:** every edited, rejected or unsure draft side by side with the better reply, one click to teach it. It also suggests new examples from drafts you sent unchanged and lists the questions your knowledge base cannot answer. **Training examples:** the replies the agent copies, with a warning for near-duplicates, unused examples and outdated prices. **Own brain:** how often the free local brain agrees with Claude, per message type and language. **Try it:** ask the agent a question without saving or sending anything |
+| AI agent page | **Performance:** daily chart of what happened to the AI's replies (sent alone / sent as written / edited / rejected), acceptance rates by message type, channel and language, a confidence check, and plain-language tips. **Improve:** every edited, rejected or unsure draft side by side with the better reply, one click to teach it. It also suggests new examples from drafts you sent unchanged and lists the questions your knowledge base cannot answer. **Training examples:** the replies the agent copies, with a warning for near-duplicates, unused examples and outdated prices. **Workload:** who answered the messages each day (Claude, the stronger model, the own brain, a backup draft, or no AI at all), the cost per day and per answered message, and this month against the budget. **Own brain:** how often the free local brain agrees with Claude, per message type and language. **Try it:** ask the agent a question without saving or sending anything |
 | Connections | Live status of Claude, Gmail and WhatsApp; one-click **Connect Gmail**; webhook values to copy; WhatsApp test send |
 
 ## How it works
@@ -111,6 +111,9 @@ docker compose up --build
 docker compose exec app node src/seed.js --reset   # optional demo data
 ```
 
+`.dockerignore` keeps `backend/.env`, `node_modules` and `.git` out of the image, so your keys are never part of it.
+Docker Compose hands `backend/.env` to the app when it starts.
+
 Open http://localhost:4000.
 
 ### Tests
@@ -135,9 +138,13 @@ response is always valid JSON. The knowledge base sits in a cached system prompt
 If Claude is unreachable, rate-limited, or declines a message, the message is safely routed to a person instead of
 being auto-sent.
 
+**Messages that need no AI.** A blocked contact, a channel set to Off, and a short "ok, thanks" after our own reply are
+handled without any call (`backend/src/services/skip.js`). WhatsApp messages that come quickly after each other are answered
+together: `whatsappDebounceSeconds` (**Settings**, default 20, 0 = off) is how long the agent waits after the last one.
+
 **Two models.** `CLAUDE_MODEL` (default `claude-haiku-5-5`, fast and cheap) answers every message.
 `CLAUDE_MODEL_ESCALATE` (default `claude-sonnet-5-5`, stronger) answers once more when the first answer is a
-complaint or its confidence is below the limit in **Settings** (60%). Messages with a price quote go straight to it.
+complaint or its confidence is below `escalateBelowConfidence` (**Settings**, default 60%). Messages with a price quote go straight to it.
 Leave `CLAUDE_MODEL_ESCALATE=` empty to use one model only. If you set another `CLAUDE_MODEL`, there is no second
 model unless you name one. `CLAUDE_MAX_TOKENS` (default 1200) is the longest answer of these two models.
 
@@ -232,6 +239,7 @@ All `/api/*` routes (except webhooks, health and the Gmail OAuth callback) need 
 | POST | `/api/brain/ideas/ask` | Claude improves `idea`, or suggests new ideas when it is empty (uses Claude credit) |
 | PATCH, DELETE | `/api/brain/ideas/:id` | Change the status (`new`, `planned`, `done`) / delete |
 | GET | `/api/agent/performance?days=7\|30\|90` | AI agent numbers: rates, daily chart, confidence check, breakdowns, tips |
+| GET | `/api/agent/workload?days=7\|30\|90` | Messages per day by who answered, cost per day and per answer, budget |
 | GET | `/api/agent/review?type=edited\|rejected\|lowconf` | Drafts to learn from |
 | GET | `/api/agent/readiness` | How often the local brain agrees with Claude, per message type and language |
 | GET | `/api/agent/suggested` | Unchanged Claude drafts as suggested training examples |

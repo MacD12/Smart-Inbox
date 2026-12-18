@@ -165,6 +165,15 @@ templates only). With Claude it understands any message, in any language.
 **✅ Check:** dashboard → **Connections** → "AI brain" says **Connected** and names the Claude model. The page
 really checks the key: it says **Problem**, with the reason, when the key has expired or the credit is used up.
 
+**Messages that cost nothing.** Some messages never go to Claude: from a blocked contact, on a channel set to **Off**, and a
+short "ok, thanks" after your own reply. And when a customer sends several short WhatsApp messages, they are answered in one go:
+
+| Setting | Default | What it does |
+|---|---|---|
+| WhatsApp: wait for more messages (seconds) | 20 | Waits until the customer stops writing, then answers everything in one reply. 0 = answer each message at once |
+
+Email and the **Test a message** page never wait.
+
 **Which model answers?** Two lines in `backend/.env` decide it (restart the server after a change):
 
 | Setting | Default | What it does |
@@ -547,6 +556,9 @@ The **AI agent** page has four tabs.
   "FAQ drafts were changed 47% of the time". Follow the **Review now** links.
 - **Drafts sent as written** is the main number: of the drafts a person checked, how many were sent
   without changes. Aim for **80% or more** before you turn on Auto-send.
+- **Workload:** who answered the messages each day (Claude, the stronger model, the own brain, a backup draft, or no AI at
+  all), the AI cost per day, the cost per answered message, and how much of this month's budget is used. Many **backup
+  drafts** mean that Claude often could not answer: look at **Connections**.
 - **Daily chart:** blue = sent by the AI alone, orange = sent as written, green = edited,
   yellow = rejected. Over the weeks, orange and blue should grow and green and yellow should shrink.
   Hover a day for its numbers; **Show table** shows them as a table.
@@ -610,6 +622,8 @@ For real use, run it on a small cloud server (VPS) with a domain, for example `i
    GMAIL_REDIRECT_URI=https://inbox.yourdomain.com/api/gmail/oauth/callback
    ```
 4. Start it: `docker compose up -d --build`. The app (dashboard + API) runs on port 4000, with MongoDB beside it.
+   Your keys stay in `backend/.env` on the server: `.dockerignore` keeps them out of the image. If you built an image with an
+   older version of this project, delete it and never share it, because your `.env` is inside it.
 5. Put **HTTPS** in front of it. The simplest is [Caddy](https://caddyserver.com): a `Caddyfile` with
    ```
    inbox.yourdomain.com {

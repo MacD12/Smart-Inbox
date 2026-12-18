@@ -87,7 +87,8 @@ export async function loadSuggestions(now = new Date()) {
     Message.find({ conversation: { $in: ids }, status: { $in: ['received', 'sent'] } }).select('conversation direction body createdAt').sort({ createdAt: 1 }).lean(),
     TrainingExample.find({ active: true }).select('customerMessage channel').lean(),
   ]);
-  const byConvo = Map.groupBy(messages, (m) => String(m.conversation));
+  const byConvo = new Map(ids.map((id) => [id, []]));
+  for (const m of messages) byConvo.get(String(m.conversation)).push(m);
   const info = new Map(convos.map((c) => [String(c._id), c]));
   return suggestExamples(sent.flatMap((m) => {
     const c = info.get(String(m.conversation));

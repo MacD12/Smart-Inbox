@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import { useI18n } from '../i18n/context.js';
 import { contactLabel, niceMax, tipPosition } from '../format.js';
 import { ChannelPill, CategoryPill } from '../components/Pills.jsx';
+import WorkloadCard from '../components/WorkloadCard.jsx';
 import CacheCard from '../components/CacheCard.jsx';
 import ReadinessCard from '../components/ReadinessCard.jsx';
 import { MissingKnowledge, SuggestedExamples } from '../components/LearnQueue.jsx';
@@ -71,6 +72,7 @@ function Performance({ tick, goTo }) {
         <DailyChart daily={p.daily} />
       </div>
 
+      <WorkloadCard days={days} tick={tick} />
       <CacheCard days={days} tick={tick} />
       <ReadinessCard tick={tick} />
 
