@@ -76,6 +76,7 @@ smart-inbox/
 │   └── src/pages/              Dashboard, AI brain, Inbox, Tasks, Knowledge, AI agent, Test a message, Connections, Settings
 ├── docs/SETUP-GUIDE.md         step-by-step: run, teach, connect Claude / Gmail / WhatsApp, go online
 ├── Dockerfile                  one image: builds the frontend, runs the API
+├── ecosystem.config.cjs        background service (pm2)
 └── docker-compose.yml          app + MongoDB
 ```
 
@@ -115,6 +116,38 @@ docker compose exec app node src/seed.js --reset   # optional demo data
 Docker Compose hands `backend/.env` to the app when it starts.
 
 Open http://localhost:4000.
+
+### Run it as a background service (Windows, pm2)
+
+[pm2](https://pm2.keymetrics.io) keeps one copy running, starts it again after a crash, and needs no open window. The service
+runs the API, reads the mailbox and serves the dashboard, all on http://localhost:4000. It uses the MongoDB on this computer.
+
+```powershell
+npm install -g pm2
+npm run build                          # the dashboard
+pm2 start ecosystem.config.cjs         # in the main folder
+```
+
+| What | Command |
+|---|---|
+| Is it running? | `pm2 list` (status "online") |
+| Logs, live | `pm2 logs smart-inbox` (stop looking with Ctrl+C; the service goes on) |
+| After a change in `backend/.env` | `pm2 restart smart-inbox` |
+| After new code | `npm run service:update` |
+| Stop / start | `pm2 stop smart-inbox` / `pm2 start smart-inbox` |
+
+To start it with the computer, before anybody signs in, run this once in PowerShell **as administrator**, in the main folder and
+with your own Windows user. It makes one task in the Windows Task Scheduler, where you can also see and delete it:
+
+```powershell
+$run  = New-ScheduledTaskAction -Execute (Get-Command node.exe).Source -Argument "`"$env:APPDATA\npm\node_modules\pm2\bin\pm2`" start ecosystem.config.cjs" -WorkingDirectory $PWD.Path
+$user = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType S4U -RunLevel Limited
+$set  = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+Register-ScheduledTask 'Smart Inbox' -Action $run -Trigger (New-ScheduledTaskTrigger -AtStartup) -Principal $user -Settings $set
+```
+
+Every copy reads the mailbox, so only one may run. The port is the lock: a second copy (also `npm run dev:backend`) says that
+Smart Inbox is already running and stops. To work on the code, use `pm2 stop smart-inbox` first.
 
 ### Tests
 

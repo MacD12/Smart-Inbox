@@ -10,6 +10,7 @@
     "dev:frontend": "npm --prefix frontend run dev",
     "build": "npm --prefix frontend run build",
     "start": "npm --prefix backend start",
+    "service:update": "npm run build && pm2 restart smart-inbox",
     "test": "npm --prefix backend test"
   }
 }

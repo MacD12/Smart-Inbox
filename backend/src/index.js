@@ -26,7 +26,14 @@ async function main() {
   console.log(`MongoDB connected: ${config.mongoUri.replace(/\/\/.*@/, '//***@')}`);
   await loadGmailCredentials();
 
-  createApp().listen(config.port, () => {
+  createApp().listen(config.port, (err) => {
+    // The port is the lock: a second copy on this computer stops here, before it reads the mailbox.
+    if (err) {
+      console.error(err.code === 'EADDRINUSE'
+        ? `Smart Inbox is already running on port ${config.port}, so this second copy stops. Only one copy may read the mailbox. ("pm2 list" shows the background service.)`
+        : `The server could not start: ${err.message}`);
+      process.exit(1);
+    }
     console.log(`Smart Inbox API on http://localhost:${config.port}`);
     console.log(`AI: ${isDemoAI() ? 'offline demo brain (set ANTHROPIC_API_KEY to use Claude)' : modelNames()}`);
     const email = emailProvider() === 'imap'
@@ -34,11 +41,11 @@ async function main() {
       : `Gmail ${gmailActive() ? `connected${gmailState.account ? ` (${gmailState.account})` : ''}` : 'simulated'}`;
     console.log(`Email: ${email} | WhatsApp: ${whatsappActive() ? 'connected' : 'simulated'}`);
     startupWarnings();
-  });
 
-  startEmailPoller();
-  startPriceSync();
-  startDebounce();
+    startEmailPoller();
+    startPriceSync();
+    startDebounce();
+  });
 }
 
 main().catch((err) => {
