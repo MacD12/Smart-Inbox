@@ -9,7 +9,7 @@ import { Conversation, Message } from '../models/index.js';
  * restart startDebounce() finds the waiting messages again and nothing is lost.
  */
 
-const LEASE_MS = 8 * 60_000; // longer than two slow AI calls (first and second model) with their retries
+const LEASE_MS = 8 * 60_000; // longer than two slow AI calls with their retries; renewed while the work goes on
 const BUSY_RETRY_MS = 2000; // another message of this chat is being answered right now
 const FAILED_RETRY_MS = 30_000;
 const SWEEP_MS = 60_000;
@@ -54,12 +54,20 @@ export async function flush(conversationId) {
   if (last.pendingUntil > new Date()) { schedule(conversationId, last.pendingUntil); return; }
 
   // One answer at a time per conversation, also with two servers. After a crash the lock ends by itself.
-  const lock = new Date(Date.now() + LEASE_MS);
+  let lock = new Date(Date.now() + LEASE_MS);
   const locked = await Conversation.updateOne(
     { _id: conversationId, $or: [{ answeringUntil: null }, { answeringUntil: { $lte: new Date() } }] },
     { answeringUntil: lock }, { timestamps: false },
   );
   if (!locked.matchedCount) { schedule(conversationId, Date.now() + BUSY_RETRY_MS); return; }
+
+  // The answer may wait for other Claude calls first (claudeGate.js), so the lock is kept alive until it is done.
+  let renewing = Promise.resolve();
+  const renew = setInterval(() => {
+    const next = new Date(Date.now() + LEASE_MS);
+    renewing = Conversation.updateOne({ _id: conversationId, answeringUntil: lock }, { answeringUntil: next }, { timestamps: false })
+      .then((r) => { if (r.matchedCount) lock = next; }, () => {}); // the next minute tries again
+  }, config.lockRenewMs);
 
   let retryIn = null;
   try {
@@ -74,6 +82,8 @@ export async function flush(conversationId) {
     console.error('[whatsapp] a message could not be processed, trying again soon:', err.message);
     retryIn = FAILED_RETRY_MS;
   } finally {
+    clearInterval(renew);
+    await renewing;
     await Conversation.updateOne({ _id: conversationId, answeringUntil: lock }, { $unset: { answeringUntil: 1 } }, { timestamps: false });
   }
   // A message that came in during the AI call has its own timer; it retries while this one holds the lock.

@@ -76,6 +76,7 @@ export const config = {
   adminToken: process.env.ADMIN_TOKEN || 'change-me',
   testRun,
   debounceInTests: false, // a test sets this to true to try the WhatsApp quiet period (services/debounce.js)
+  lockRenewMs: 60_000, // how often the lock of a chat that is being answered is renewed (tests make it shorter)
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
   // Public HTTPS address of this server (ngrok / cloudflared / your domain). Used to show the webhook URL.
   publicUrl: (process.env.PUBLIC_URL || '').trim().replace(/\/+$/, ''),

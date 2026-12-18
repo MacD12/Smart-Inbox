@@ -63,12 +63,14 @@ export function createApp() {
     const onAlert = send('alert');
     const onChannels = send('channels.updated');
     const onAiCall = send('ai.call');
+    const onAiStatus = () => send('ai.status')({});
     bus.on('conversation.updated', onUpdate);
     bus.on('alert', onAlert);
     bus.on('channels.updated', onChannels);
     bus.on('ai.call', onAiCall);
+    bus.on('ai.status', onAiStatus);
     const ping = setInterval(() => res.write(': ping\n\n'), 25_000);
-    req.on('close', () => { clearInterval(ping); bus.off('conversation.updated', onUpdate); bus.off('alert', onAlert); bus.off('channels.updated', onChannels); bus.off('ai.call', onAiCall); });
+    req.on('close', () => { clearInterval(ping); bus.off('conversation.updated', onUpdate); bus.off('alert', onAlert); bus.off('channels.updated', onChannels); bus.off('ai.call', onAiCall); bus.off('ai.status', onAiStatus); });
   });
 
   app.use('/api', api);

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { Setting, AuditLog, CATEGORIES } from '../models/index.js';
+import { aiStatus, checkBudget } from '../services/budget.js';
 import { asyncHandler } from '../middleware/auth.js';
 import { config, isDemoAI } from '../config.js';
 import { gmailActive } from '../channels/gmail.js';
@@ -18,6 +19,8 @@ const body = z.object({
   escalateBelowConfidence: z.number().min(0).max(1),
   cacheTtl: z.enum(['5m', '1h']),
   cacheEscalateModel: z.boolean(),
+  dailyAiBudgetUsd: z.number().min(0).max(100_000),
+  monthlyAiBudgetUsd: z.number().min(0).max(100_000),
   businessHours: z.object({
     timezone: z.string(),
     start: z.string().regex(/^\d{2}:\d{2}$/),
@@ -52,10 +55,11 @@ const body = z.object({
 }).partial();
 
 r.get('/', asyncHandler(async (_req, res) => {
-  const s = await Setting.get();
+  const [s, status] = await Promise.all([Setting.get(), aiStatus()]);
   res.json({
     ...s.toObject(),
     system: {
+      budget: { periods: status.periods, unknown: status.unknown },
       aiMode: isDemoAI() ? 'offline-demo' : 'claude',
       model: isDemoAI() ? null : config.claude.model,
       escalateModel: isDemoAI() ? null : config.claude.escalateModel || null,
@@ -74,6 +78,7 @@ r.put('/', asyncHandler(async (req, res) => {
   const set = { ...rest, ...Object.fromEntries(Object.entries(emailBranding ?? {}).map(([k, v]) => [`emailBranding.${k}`, v])) };
   const s = await Setting.findOneAndUpdate({ key: 'global' }, { $set: set }, { returnDocument: 'after', upsert: true, runValidators: true });
   await AuditLog.create({ action: 'settings.updated', actor: 'admin', details: update });
+  await checkBudget(); // a new budget opens or closes Claude at once
   res.json(s);
 }));
 

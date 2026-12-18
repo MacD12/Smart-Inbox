@@ -1,6 +1,7 @@
 import { config, modelSettings } from '../config.js';
 import { answerText, explainClaudeError, getClient, languageName } from './ai.js';
 import { errorCodeOf, readUsage } from './aiCalls.js';
+import { claudeFailure, claudeSuccess, noLimits, throughGate } from './claudeGate.js';
 import { IDEA_AREAS } from '../models/index.js';
 
 /** Ideas for improving the agent and the business, written by Claude from the agent's real results. */
@@ -72,11 +73,20 @@ Rules:
 
 /**
  * Ask Claude. Returns ideas ready to save; throws an Error with a plain message when Claude cannot answer.
- * onCall gets what the call used (tokens, cost, time), also when it failed.
+ * onCall gets what the call used (tokens, cost, time), also when it failed. limits: the AI budget (see budget.js).
+ * An error with blocked = true means that Claude was not asked.
  */
-export async function askForIdeas(input, { onCall = () => {} } = {}) {
+export async function askForIdeas(input, { onCall = () => {}, limits = noLimits } = {}) {
+  const result = await throughGate(limits, async () => sendIdeas(input, onCall, (await limits()).second));
+  if (result.blocked) throw Object.assign(new Error(result.blocked.why), { blocked: true });
+  return result;
+}
+
+async function sendIdeas(input, onCall, secondAllowed) {
   const { system, content } = buildIdeasRequest(input);
-  const model = config.claude.escalateModel || config.claude.model; // rare and needs judgement: the stronger model
+  // Rare and needs judgement: the stronger model, unless the budget is nearly used up.
+  const model = (secondAllowed && config.claude.escalateModel) || config.claude.model;
+  const startedAt = Date.now();
   const started = performance.now();
   const measure = (res, errorCode) => ({
     route: 'claude', model: res?.model || model, ok: !errorCode, errorCode, stopReason: res?.stop_reason ?? undefined,
@@ -92,9 +102,12 @@ export async function askForIdeas(input, { onCall = () => {} } = {}) {
       messages: [{ role: 'user', content }],
       output_config: { effort: 'medium', format: { type: 'json_schema', schema: IDEA_SCHEMA } },
     }, { timeout: 120_000, maxRetries: 1 });
+    claudeSuccess(startedAt);
   } catch (err) {
+    const why = explainClaudeError(err, model);
+    claudeFailure(err, why);
     await onCall(measure(null, errorCodeOf(err)));
-    throw new Error(explainClaudeError(err, model), { cause: err });
+    throw new Error(why, { cause: err });
   }
   let list = null;
   try { list = JSON.parse(answerText(response)).ideas; } catch { /* reported below */ }

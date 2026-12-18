@@ -82,6 +82,7 @@ export const dayKey = (date, timeZone) => new Intl.DateTimeFormat('en-CA', { tim
  * detail = the message type for category rules, or the AI's own words when it asked for a person.
  */
 const REASON_RULES = [
+  [/simple backup answer/i, 'backup'], // first: the rest of this reason can contain any of the words below
   [/below the .*threshold/i, 'lowConfidence'],
   [/messages are never auto-sent/i, 'neverAuto'],
   [/is not in the auto-send list/i, 'notInList'],

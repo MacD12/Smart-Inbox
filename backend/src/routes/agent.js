@@ -6,6 +6,7 @@ import { asyncHandler } from '../middleware/auth.js';
 import { isDemoAI } from '../config.js';
 import { analyzeMessage } from '../services/ai.js';
 import { recordAiCall } from '../services/aiCalls.js';
+import { aiLimits, aiStatus } from '../services/budget.js';
 import { computeCache } from '../services/cacheStats.js';
 import { decide } from '../services/rules.js';
 import { computePerformance, pickExamples } from '../services/training.js';
@@ -15,6 +16,10 @@ import { expandPrices, getPriceItems, loadAgentKnowledge, priceTokenError } from
 const r = Router();
 
 const daysOf = (req) => ([7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 30);
+
+// ---- May Claude be asked now? The banner on every page ----
+
+r.get('/status', asyncHandler(async (_req, res) => res.json(await aiStatus())));
 
 // ---- Performance ----
 
@@ -153,7 +158,7 @@ r.post('/try', asyncHandler(async (req, res) => {
   const { text, channel } = tryBody.parse(req.body);
   const [settings, { knowledge, examples: allExamples, prices }] = await Promise.all([Setting.get(), loadAgentKnowledge()]);
   const examples = pickExamples(text, allExamples, { channel });
-  const analysis = await analyzeMessage({ channel, contact: {}, history: [], text, settings, knowledge, examples, prices });
+  const analysis = await analyzeMessage({ channel, contact: {}, history: [], text, settings, knowledge, examples, prices, limits: aiLimits });
   const decision = decide({ analysis, settings, channel, contact: {}, recentAutoReplies: 0 });
   await recordAiCall({
     ...analysis.call, channel, source: 'try',

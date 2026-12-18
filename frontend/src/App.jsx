@@ -12,6 +12,7 @@ import Connections from './pages/Connections.jsx';
 import Agent from './pages/Agent.jsx';
 import Brain from './pages/Brain.jsx';
 import Toasts from './components/Toasts.jsx';
+import AiBanner from './components/AiBanner.jsx';
 import {
   LayoutDashboard, Brain as BrainIcon, Inbox as InboxIcon, ListTodo, BookOpen, Bot, FlaskConical, Cable, Settings as SettingsIcon,
   LogOut, MessageCircle, Sparkles, ShieldCheck, KeyRound, Eye, EyeOff, ArrowRight, LoaderCircle,
@@ -109,6 +110,7 @@ export default function App() {
   const [openConversation, setOpenConversation] = useState(null);
   const [tick, setTick] = useState(0); // bumps on message/conversation updates so pages refetch
   const [channelTick, setChannelTick] = useState(0); // bumps on connection status updates (every email check)
+  const [aiTick, setAiTick] = useState(0); // bumps when Claude is stopped, paused or opened again
   const [toasts, setToasts] = useState([]);
   const [badge, setBadge] = useState(0);
 
@@ -120,12 +122,13 @@ export default function App() {
       // The server reports connection status after every email check (about once a minute).
       // Only the Connections page shows that, so don't reload the other pages and the badge for it.
       if (type === 'channels.updated') { setChannelTick((n) => n + 1); return; }
+      if (type === 'ai.status') { setAiTick((n) => n + 1); return; }
       setTick((n) => n + 1);
       refreshBadge();
       if (type === 'alert') {
         const id = crypto.randomUUID();
         // Store the raw data; the toast translates it when rendering, so it follows language changes.
-        setToasts((list) => [...list, { id, category: data.category, contact: data.contact, conversationId: data.conversationId }]);
+        setToasts((list) => [...list, { ...data, id }]);
         setTimeout(() => setToasts((list) => list.filter((x) => x.id !== id)), 8000);
       }
     });
@@ -156,6 +159,7 @@ export default function App() {
         </div>
       </aside>}
       <main className="content">
+        {!present && <AiBanner tick={aiTick} onNavigate={go} />}
         {page === 'dashboard' && <Dashboard tick={tick} onOpen={openInInbox} onOpenBrain={() => go('brain')} />}
         {page === 'brain' && <Brain tick={tick} present={present} onPresent={setPresent} onNavigate={go} />}
         {page === 'inbox' && <Inbox tick={tick} selectedId={openConversation} onSelect={setOpenConversation} />}
@@ -166,7 +170,7 @@ export default function App() {
         {page === 'channels' && <Connections tick={`${tick}-${channelTick}`} />}
         {page === 'settings' && <Settings />}
       </main>
-      {!present && <Toasts items={toasts} onOpen={openInInbox} />}
+      {!present && <Toasts items={toasts} onOpen={openInInbox} onNavigate={go} />}
     </div>
   );
 }

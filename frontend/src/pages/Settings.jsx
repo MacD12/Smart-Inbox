@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { useI18n } from '../i18n/context.js';
 import EmailBranding from '../components/EmailBranding.jsx';
+import { usd } from '../format.js';
 
 const MODES = ['off', 'draft', 'auto'];
 const AUTO_OK = ['faq', 'lead', 'support', 'project_update', 'other']; // complaint/payment/personal are blocked server-side
@@ -12,7 +13,7 @@ const REPLY_LANGUAGES = ['en', 'si', 'ta', 'hi', 'de', 'fr', 'es', 'it', 'nl', '
 const AWAY_DEFAULTS = ['si', 'ta']; // always shown as translation rows
 
 export default function Settings() {
-  const { t, weekday, languageName } = useI18n();
+  const { t, locale, weekday, languageName } = useI18n();
   const [s, setS] = useState(null);
   const [saved, setSaved] = useState('');
   const [error, setError] = useState('');
@@ -30,10 +31,10 @@ export default function Settings() {
   async function save() {
     setError('');
     try {
-      const { killSwitch, channelModes, autoSendCategories, confidenceThreshold, escalateBelowConfidence, cacheTtl, cacheEscalateModel, businessHours, awayEnabled, awayMessage, maxAutoRepliesPerContactPerHour, whatsappDebounceSeconds, tone, emailBranding } = s;
+      const { killSwitch, channelModes, autoSendCategories, confidenceThreshold, escalateBelowConfidence, cacheTtl, cacheEscalateModel, dailyAiBudgetUsd, monthlyAiBudgetUsd, businessHours, awayEnabled, awayMessage, maxAutoRepliesPerContactPerHour, whatsappDebounceSeconds, tone, emailBranding } = s;
       const updated = await api('/settings', {
         method: 'PUT',
-        body: { killSwitch, channelModes, autoSendCategories, confidenceThreshold, escalateBelowConfidence, cacheTtl, cacheEscalateModel, businessHours, awayEnabled: awayEnabled !== false, awayMessage, awayMessages, defaultLanguage, maxAutoRepliesPerContactPerHour, whatsappDebounceSeconds, tone, emailBranding },
+        body: { killSwitch, channelModes, autoSendCategories, confidenceThreshold, escalateBelowConfidence, cacheTtl, cacheEscalateModel, dailyAiBudgetUsd, monthlyAiBudgetUsd, businessHours, awayEnabled: awayEnabled !== false, awayMessage, awayMessages, defaultLanguage, maxAutoRepliesPerContactPerHour, whatsappDebounceSeconds, tone, emailBranding },
       });
       setS({ ...s, awayMessages: updated.awayMessages || {} }); // server drops empty translations
       setSaved(t('settings.saved'));
@@ -103,6 +104,16 @@ export default function Settings() {
 
       <div className="card">
         <h3>{t('settings.cost.title')}</h3>
+        <div className="inline">
+          {[['day', 'dailyAiBudgetUsd'], ['month', 'monthlyAiBudgetUsd']].map(([period, field]) => (
+            <label key={field}>{t(`settings.budget.${period}`)}
+              <input type="number" min="0" step="0.5" value={s[field]} onChange={(e) => set({ [field]: Math.max(0, Number(e.target.value)) })} />
+              <span className="muted small">{t('settings.budget.spent', { usd: usd(s.system.budget.periods.find((p) => p.period === period).usd, locale) })}</span>
+            </label>
+          ))}
+        </div>
+        <p className="muted small">{t('settings.budget.help')}</p>
+        {s.system.budget.unknown > 0 && <p className="error small">{t('settings.budget.unknown', { n: s.system.budget.unknown })}</p>}
         <label>{t('settings.cacheTtl')}
           <select value={s.cacheTtl} onChange={(e) => set({ cacheTtl: e.target.value })}>
             {['1h', '5m'].map((x) => <option key={x} value={x}>{t(`cache.ttl.${x}`)}</option>)}

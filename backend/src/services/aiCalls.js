@@ -1,5 +1,6 @@
 import { config } from '../config.js';
 import { AiCall } from '../models/index.js';
+import { checkBudget } from './budget.js';
 import { bus } from './events.js';
 
 /** Measuring the AI: tokens, cost and time of every decision (model AiCall). */
@@ -60,6 +61,7 @@ export async function recordAiCall(call) {
       id: saved._id, conversation: saved.conversation, channel: saved.channel, source: saved.source, route: saved.route,
       model: saved.model, ok: saved.ok, costUsd: saved.costUsd, latencyMs: saved.latencyMs, category: saved.category, decision: saved.decision,
     });
+    if (saved.costUsd > 0) await checkBudget().catch((err) => console.warn(`[ai] The budget could not be checked: ${err.message}`));
     return saved;
   } catch (err) {
     console.warn(`[ai] This AI call could not be recorded: ${err.message}`);

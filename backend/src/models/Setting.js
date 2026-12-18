@@ -18,6 +18,10 @@ const settingSchema = new mongoose.Schema(
     cacheTtl: { type: String, enum: ['5m', '1h'], default: '1h' },
     // The second model is asked rarely, so writing its cache usually costs more than it saves.
     cacheEscalateModel: { type: Boolean, default: false },
+    // AI budget in USD, in the business time zone. From 80% the second model is paused; at 100% Claude is not asked
+    // and the local brain writes drafts (services/budget.js). 0 = never ask Claude.
+    dailyAiBudgetUsd: { type: Number, default: 3, min: 0 },
+    monthlyAiBudgetUsd: { type: Number, default: 50, min: 0 },
     businessHours: {
       timezone: { type: String, default: 'Asia/Colombo' },
       start: { type: String, default: '09:00' },

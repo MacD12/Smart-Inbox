@@ -36,6 +36,21 @@ const pending = () => Message.countDocuments({ pendingUntil: { $ne: null } });
 const answered = (n) => until(async () => (await AiCall.countDocuments()) === n && !(await pending()) && !(await Conversation.exists({ answeringUntil: { $ne: null } })), `${n} answered`);
 
 describe('skipping and waiting', { skip: !uri && 'set MONGODB_URI_TEST to run' }, () => {
+  test('the lock of a chat is renewed while its answer takes long, and opened after it', async () => {
+    const usual = config.lockRenewMs;
+    config.lockRenewMs = 20;
+    delay = 400;
+    try {
+      await processInbound(wa('Are you open?', 'lock1'));
+      const lock = async () => (await Conversation.findOne().lean()).answeringUntil?.getTime();
+      const first = await until(lock, 'the lock');
+      await until(async () => (await lock()) > first, 'a renewed lock');
+      await answered(1);
+      assert.equal(asked.length, 1);
+      assert.equal(await lock(), undefined);
+    } finally { config.lockRenewMs = usual; }
+  });
+
   const error = console.error;
   before(async () => {
     console.error = () => {};

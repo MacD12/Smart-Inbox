@@ -30,5 +30,6 @@ export function subscribe(onEvent) {
   es.addEventListener('conversation.updated', handler('conversation.updated'));
   es.addEventListener('alert', handler('alert'));
   es.addEventListener('channels.updated', handler('channels.updated'));
+  es.addEventListener('ai.status', handler('ai.status'));
   return () => es.close();
 }

@@ -3,6 +3,7 @@ import { buildQuote } from './quote.js';
 import { config, isDemoAI, modelSettings } from '../config.js';
 import { CATEGORIES } from '../models/index.js';
 import { errorCodeOf, readUsage } from './aiCalls.js';
+import { accountStop, claudeFailure, claudeSuccess, noLimits, patientFetch, resetGate, stopCode, throughGate } from './claudeGate.js';
 
 /**
  * The "brain": reads one inbound message (plus history and the knowledge base),
@@ -36,9 +37,9 @@ export const ANALYSIS_SCHEMA = {
 let client;
 // One reply takes a few seconds; after 30 seconds (and 2 retries) the backup brain writes the draft instead.
 // Slower models get more time: see modelSettings() in config.js.
-export const getClient = () => (client ??= new Anthropic({ apiKey: config.claude.apiKey, timeout: 30_000, maxRetries: 2 }));
+export const getClient = () => (client ??= new Anthropic({ apiKey: config.claude.apiKey, timeout: 30_000, maxRetries: 2, fetch: patientFetch() }));
 /** Tests put a fake client here, so the Claude path is tested without calling the API. */
-export const setClaudeClient = (fake) => { client = fake; claudeState.lastError = null; claudeState.lastOkAt = null; lastCheck = null; };
+export const setClaudeClient = (fake) => { client = fake; claudeState.lastError = null; claudeState.lastOkAt = null; lastCheck = null; resetGate(); };
 
 /** What happened on the last calls, for the Connections page. */
 export const claudeState = { lastOkAt: null, lastError: null, lastErrorAt: null };
@@ -47,7 +48,7 @@ const claudeFailed = (error) => Object.assign(claudeState, { lastError: error, l
 /** A Claude API error in plain words: what is wrong and what to do about it. */
 export function explainClaudeError(err, model = config.claude.model) {
   const detail = String(err?.error?.error?.message || err?.message || '');
-  if (/credit balance|billing|spend(ing)? limit|usage limit/i.test(detail)) return 'Claude has no credit left or reached its spending limit: check Billing on platform.claude.com.';
+  if (['billing', 'spend_limit'].includes(stopCode(err)) || /credit balance|billing|spend(ing)? limit|usage limit/i.test(detail)) return 'Claude has no credit left or reached its spending limit: check Billing on platform.claude.com.';
   if (err?.status === 401) return 'The Claude API key was not accepted: it may have expired or been deleted. Create a new key on platform.claude.com, put it in ANTHROPIC_API_KEY in backend/.env and restart.';
   if (err?.status === 403) return 'The Claude API key is not allowed to do this: check the key on platform.claude.com.';
   if (err?.status === 404) return `The Claude model "${model}" was not found: check ${model === config.claude.model ? 'CLAUDE_MODEL' : 'CLAUDE_MODEL_ESCALATE'} in backend/.env.`;
@@ -61,6 +62,7 @@ let lastCheck = null;
 /** Connections page: is the key really accepted, and do the models exist? Looking a model up is free; at most once a minute. */
 export async function checkClaude() {
   if (isDemoAI()) return null;
+  if (accountStop()) return { ok: false, error: accountStop().reason }; // known: do not ask again before the next try
   if (lastCheck?.ok && Date.now() - lastCheck.at < 60_000) return { ok: true };
   for (const model of new Set([config.claude.model, config.claude.escalateModel].filter(Boolean))) {
     try {
@@ -142,8 +144,9 @@ function buildExamplesPrompt(examples) {
  * examples: training examples already picked for this message ([{ example, score }], see services/training.js).
  * The result carries examplesUsed (ids) so their use can be tracked, and call: who answered, the tokens, the
  * cost and the time (saved as an AiCall by the caller).
+ * limits: the AI budget (aiLimits in budget.js). Without it there is no budget.
  */
-export async function analyzeMessage({ channel, contact, history = [], text, settings, knowledge, examples = [], prices = [], businessName = config.businessName, now = new Date() }) {
+export async function analyzeMessage({ channel, contact, history = [], text, settings, knowledge, examples = [], prices = [], businessName = config.businessName, now = new Date(), limits = noLimits }) {
   const defaultLanguage = settings?.defaultLanguage || 'en';
   const offline = () => ({ ...offlineAnalyze({ channel, contact, text, knowledge, examples, prices, businessName, defaultLanguage, now }), model: 'offline-rules' });
   if (isDemoAI()) {
@@ -152,9 +155,10 @@ export async function analyzeMessage({ channel, contact, history = [], text, set
     return { ...a, call: { route: 'local', model: a.model, ok: true, latencyMs: Math.round(performance.now() - started), ...readUsage(null) } };
   }
   // Claude could not answer: the customer's message still gets a draft, always for a person to check.
-  const backup = (why, attempts) => {
+  const backup = (why, attempts, code) => {
     const a = offline();
-    return { ...a, call: sumCalls('fallback', attempts), needs_human: true, confidence: Math.min(a.confidence, 0.5), reason: `${why} This is a simple backup answer, please check it. ${a.reason}` };
+    const call = attempts.length ? sumCalls('fallback', attempts) : { route: 'fallback', model: a.model, ok: false, errorCode: code, latencyMs: 0, ...readUsage(null) };
+    return { ...a, call, needs_human: true, confidence: Math.min(a.confidence, 0.5), reason: `${why} This is a simple backup answer, please check it. ${a.reason}` };
   };
   const examplesPrompt = buildExamplesPrompt(examples);
   // A quote worked out from the live prices (level, dates, quantities, totals) for Claude to use.
@@ -173,16 +177,20 @@ export async function analyzeMessage({ channel, contact, history = [], text, set
   // At most two calls, and the second model is used at most once. A quote is known before any call, so it goes
   // straight to the second model instead of paying for both.
   const { model } = config.claude;
-  const second = config.claude.escalateModel === model ? '' : config.claude.escalateModel;
+  const stronger = config.claude.escalateModel === model ? '' : config.claude.escalateModel;
+  const paused = Boolean(stronger) && !(await limits()).second; // above 80% of the budget
+  const second = paused ? '' : stronger;
   let route = quote && second ? 'claude_escalated' : 'claude';
-  let result = await callClaude(route === 'claude' ? model : second, prompt, settings);
-  const attempts = [result.used];
-  if (!result.answer) return backup(result.why, attempts);
+  let result = await callClaude(route === 'claude' ? model : second, prompt, settings, limits);
+  const attempts = result.used ? [result.used] : [];
+  if (!result.answer) return backup(result.why, attempts, result.code);
 
   let unchecked = ''; // the stronger model was needed but could not answer
-  if (route === 'claude' && second && needsEscalation(result.answer, settings)) {
-    const better = await callClaude(second, prompt, settings);
-    attempts.push(better.used);
+  if (route === 'claude' && paused && needsEscalation(result.answer, settings)) {
+    unchecked = 'The stronger model is paused: 80% of the AI budget is used. Please check this answer.';
+  } else if (route === 'claude' && second && needsEscalation(result.answer, settings)) {
+    const better = await callClaude(second, prompt, settings, limits);
+    if (better.used) attempts.push(better.used);
     if (better.answer) { result = better; route = 'claude_escalated'; } else unchecked = `${better.why} This is the first model's answer, please check it.`;
   }
   const { answer } = result;
@@ -215,12 +223,19 @@ export function cacheControl(model, settings) {
 }
 
 /**
- * One request to one model. Returns { answer, used } or, when there is no usable answer, { why, used }.
+ * One request to one model. Returns { answer, used } or, when there is no usable answer, { why, used }. When Claude may
+ * not be asked now (budget, billing, waiting time) there was no call: { why, code }.
  * used: model, tokens, cost and time. A declined or unreadable answer is paid for too, so it is counted the same way.
  */
-async function callClaude(model, { system: [rules, ...perMessage], messages }, settings) {
+async function callClaude(model, prompt, settings, limits) {
+  const result = await throughGate(limits, () => sendToClaude(model, prompt, settings));
+  return result.blocked ?? result;
+}
+
+async function sendToClaude(model, { system: [rules, ...perMessage], messages }, settings) {
   const cache = cacheControl(model, settings);
   const { effort, maxTokens, timeout, backupModel } = modelSettings(model);
+  const startedAt = Date.now();
   const started = performance.now();
   const used = (response, errorCode) => ({
     model: response?.model || model, ok: !errorCode, errorCode, stopReason: response?.stop_reason ?? undefined,
@@ -236,6 +251,7 @@ async function callClaude(model, { system: [rules, ...perMessage], messages }, s
       messages,
       output_config: { effort, format: { type: 'json_schema', schema: ANALYSIS_SCHEMA } },
     }, { timeout });
+    claudeSuccess(startedAt); // the account works, whatever the answer says
 
     if (response.stop_reason === 'refusal') return { why: 'Claude declined this message (safety filter).', used: used(response, 'refusal') };
     if (response.stop_reason === 'max_tokens') {
@@ -254,6 +270,7 @@ async function callClaude(model, { system: [rules, ...perMessage], messages }, s
   } catch (err) {
     const why = explainClaudeError(err, model);
     claudeFailed(why);
+    claudeFailure(err, why);
     console.warn(`[ai] ${why} A person will check the answer to this message.`);
     return { why, used: used(response, errorCodeOf(err)) };
   }

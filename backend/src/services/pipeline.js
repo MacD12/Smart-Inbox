@@ -3,6 +3,7 @@ import { pickExamples } from './training.js';
 import { loadAgentKnowledge } from './priceSync.js';
 import { analyzeMessage, offlineAnalyze } from './ai.js';
 import { recordAiCall } from './aiCalls.js';
+import { aiLimits } from './budget.js';
 import { decide, shouldSendAway, inWhatsAppWindow } from './rules.js';
 import { skipReason } from './skip.js';
 import { inOrder, onQuiet, quietPeriod, schedule, waitUntil } from './debounce.js';
@@ -201,7 +202,7 @@ async function answer({ contact, convo, messages, settle = async () => {} }, { n
   ]);
 
   const examples = pickExamples(text, allExamples, { channel });
-  const analysis = await analyzeMessage({ channel, contact, history: history.reverse(), text, settings, knowledge, examples, prices });
+  const analysis = await analyzeMessage({ channel, contact, history: history.reverse(), text, settings, knowledge, examples, prices, limits: aiLimits });
   if (analysis.examplesUsed?.length) {
     await TrainingExample.updateMany({ _id: { $in: analysis.examplesUsed } }, { $inc: { uses: 1 }, $set: { lastUsedAt: now } });
   }

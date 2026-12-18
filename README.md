@@ -146,6 +146,13 @@ model unless you name one. `CLAUDE_MAX_TOKENS` (default 1200) is the longest ans
 its cache has its own switch, `cacheEscalateModel`, which is off by default. **AI agent → Performance → Prompt cache**
 shows the share read from the cache per day and, for each model, whether the cache pays for itself.
 
+**AI budget.** `dailyAiBudgetUsd` (default 3) and `monthlyAiBudgetUsd` (default 50) in **Settings → AI cost** count every
+Claude call in the business time zone. From 80% the second model is paused; at 100% Claude is not asked, the local brain
+writes drafts for a person to send, and a red banner says why. The same happens when the key is not accepted, the credit
+is used up or the account's spending limit is reached; then one message every 15 minutes tries Claude again. Calls that
+are already running when a budget is reached still finish, so it can be passed by a few cents. At most 3 calls run at the
+same time (`backend/src/services/claudeGate.js`).
+
 ### 2. Gmail and 3. WhatsApp
 
 **Follow the step-by-step guide: [docs/SETUP-GUIDE.md](docs/SETUP-GUIDE.md)** (Gmail = Part 4, WhatsApp = Part 5).

@@ -184,6 +184,22 @@ less. Two settings in **Settings → AI cost** decide how it is used:
 | Keep the knowledge base in Claude's cache for | 1 hour | 1 hour is better when a few messages come each hour, 5 minutes when they come all the time |
 | Also use the cache for the stronger model | Off | Switch it on only when **AI agent → Performance → Prompt cache** says it saves money |
 
+**AI budget** (**Settings → AI cost**):
+
+| Setting | Default | What it does |
+|---|---|---|
+| AI budget per day | $3 | Counts from midnight in your business time zone |
+| AI budget per month | $50 | Counts from the 1st of the month |
+
+- **From 80%** you get an alert, and the stronger model is paused.
+- **At 100%** Claude is not asked any more. A simple local brain writes drafts, nothing it writes is sent automatically,
+  and a red banner stays until the next day or month, or until you raise the budget.
+- The same happens when the key is not accepted, the credit is used up, or your Claude account reaches its spending limit.
+  The banner shows the reason. After you fix it, the first message after the time in the banner tries Claude again;
+  restarting the server tries again at once.
+- The costs are worked out from the prices in `backend/src/config.js`. For a limit that does not depend on this app, also set
+  a spend limit on platform.claude.com.
+
 **If Claude stops answering** (expired key, no credit, no internet), no message is lost: the simple backup brain
 writes the draft, and that draft always waits for a person, even on a channel that sends automatically.
 
