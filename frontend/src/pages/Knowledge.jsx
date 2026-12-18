@@ -7,7 +7,7 @@ const LIVE = 'website-prices'; // knowledge item rebuilt from the booking system
 
 const priceText = (item) => (item.rate > 0 ? `$${Number.isInteger(item.rate) ? item.rate : item.rate.toFixed(2)}${item.unit ? ` ${item.unit}` : ''}` : null);
 
-export default function Knowledge() {
+export default function Knowledge({ initialQuery = '' }) {
   const { t } = useI18n();
   const [items, setItems] = useState([]);
   const [prices, setPrices] = useState(null);
@@ -15,7 +15,7 @@ export default function Knowledge() {
   const [editing, setEditing] = useState(null); // { id, live }
   const [error, setError] = useState('');
   const contentRef = useRef(null);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const [section, setSection] = useState(''); // '' = all sections
 
   const sections = useMemo(() => [...new Set(items.map((k) => k.section).filter(Boolean))].sort(), [items]);

@@ -20,6 +20,7 @@ import simulate from './routes/simulate.js';
 import gmail from './routes/gmail.js';
 import channels from './routes/channels.js';
 import agent from './routes/agent.js';
+import brain from './routes/brain.js';
 
 // Never write the admin token into the request log: the live-updates URL carries it as ?token=
 // (browsers cannot send headers on an EventSource connection).
@@ -51,6 +52,7 @@ export function createApp() {
   api.use('/simulate', simulate);
   api.use('/channels', channels);
   api.use('/agent', agent);
+  api.use('/brain', brain);
 
   // Live updates for the dashboard (Server-Sent Events)
   api.get('/events', (req, res) => {

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { useI18n } from '../i18n/context.js';
+import { BrainSummary } from './Brain.jsx';
 
-export default function Dashboard({ tick, onOpen }) {
+export default function Dashboard({ tick, onOpen, onOpenBrain }) {
   const { t, timeAgo } = useI18n();
   const [s, setS] = useState(null);
   const [error, setError] = useState('');
@@ -18,6 +19,7 @@ export default function Dashboard({ tick, onOpen }) {
   return (
     <div>
       <h2>{t('dashboard.title')}</h2>
+      <BrainSummary tick={tick} onOpen={onOpenBrain} />
       <div className="kpis">
         <div className="kpi warn"><b>{s.awaitingApproval}</b><span>{t('dashboard.kpi.awaiting')}</span></div>
         <div className="kpi"><b>{auto}</b><span>{t('dashboard.kpi.auto')}</span></div>

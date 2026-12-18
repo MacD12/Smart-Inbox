@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api.js';
 import { useI18n } from '../i18n/context.js';
-import { contactLabel } from '../format.js';
+import { contactLabel, niceMax } from '../format.js';
 import { ChannelPill, CategoryPill } from '../components/Pills.jsx';
 
 const CATEGORIES = ['faq', 'lead', 'support', 'payment', 'project_update', 'complaint', 'personal', 'other'];
@@ -11,9 +11,9 @@ const TABS = ['performance', 'improve', 'examples', 'try'];
 const pct = (x) => (x == null ? '—' : `${Math.round(x * 100)}%`);
 
 /** AI agent: track its work, review its mistakes, teach it, and try it. */
-export default function Agent({ tick, onOpen }) {
+export default function Agent({ tick, onOpen, initialTab = 'performance' }) {
   const { t } = useI18n();
-  const [tab, setTab] = useState('performance');
+  const [tab, setTab] = useState(initialTab);
   return (
     <div className="agent">
       <h2>{t('agent.title')}</h2>
@@ -207,12 +207,6 @@ function tipPosition(i, n) {
   return (i + 0.5) / n > 0.5
     ? { right: `calc(${(1 - i / n) * 100}% + 6px)` }
     : { left: `calc(${((i + 1) / n) * 100}% + 6px)` };
-}
-
-function niceMax(n) {
-  if (n <= 4) return 4;
-  const step = 10 ** Math.floor(Math.log10(n));
-  return [1, 2, 4, 6, 8, 10].map((m) => m * step).find((v) => v >= n); // even, so the middle gridline is a whole number
 }
 
 /** Single series: of the drafts a person reviewed, how many were sent as written, per confidence band. */

@@ -34,7 +34,7 @@ export const ANALYSIS_SCHEMA = {
 
 let client;
 // One reply takes a few seconds; after a minute (and 2 retries) the backup brain writes the draft instead.
-const getClient = () => (client ??= new Anthropic({ apiKey: config.claude.apiKey, timeout: 60_000, maxRetries: 2 }));
+export const getClient = () => (client ??= new Anthropic({ apiKey: config.claude.apiKey, timeout: 60_000, maxRetries: 2 }));
 /** Tests put a fake client here, so the Claude path is tested without calling the API. */
 export const setClaudeClient = (fake) => { client = fake; claudeState.lastError = null; claudeState.lastOkAt = null; lastCheck = null; };
 
@@ -189,14 +189,17 @@ export async function analyzeMessage({ channel, contact, history = [], text, set
   }
 }
 
+/** The text of a Claude response. After a fallback, only the text of the model that finished the answer counts. */
+export function answerText(response) {
+  const from = response.content.findLastIndex((b) => b.type === 'fallback') + 1;
+  return response.content.slice(from).filter((b) => b.type === 'text').map((b) => b.text).join('');
+}
+
 /** The JSON answer in a Claude response, or null when it is cut off, not JSON or not complete. */
 function readAnswer(response) {
   if (response.stop_reason === 'max_tokens') return null;
-  // After a fallback, only the text of the model that finished the answer counts.
-  const from = response.content.findLastIndex((b) => b.type === 'fallback') + 1;
-  const json = response.content.slice(from).filter((b) => b.type === 'text').map((b) => b.text).join('');
   try {
-    const a = JSON.parse(json);
+    const a = JSON.parse(answerText(response));
     return CATEGORIES.includes(a?.category) && typeof a.reply === 'string' && typeof a.needs_human === 'boolean' ? a : null;
   } catch { return null; }
 }

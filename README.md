@@ -28,6 +28,7 @@ simulates sending, so you can try every screen before connecting Gmail, WhatsApp
 | Dashboard | Messages by type, auto vs human share, average first response time, activity log |
 | Audit log | Every message received, reply sent and setting changed is recorded |
 | Test a message | Send pretend messages through the real pipeline to see the decision and the reason |
+| AI brain page | A map of what the agent knows by topic, what it learned lately, growth charts, skill by message type, and the questions that still need an answer. **Ideas:** write your own and let Claude improve it, or ask Claude for new ones, then add them to the knowledge base. **Client view:** a read-only full screen (print or PDF) that hides words copied from customers' messages |
 | AI agent page | **Performance:** daily chart of what happened to the AI's replies (sent alone / sent as written / edited / rejected), acceptance rates by message type, channel and language, a confidence check, and plain-language tips. **Improve:** every edited, rejected or unsure draft side by side with the better reply, one click to teach it. **Training examples:** the replies the agent copies. **Try it:** ask the agent a question without saving or sending anything |
 | Connections | Live status of Claude, Gmail and WhatsApp; one-click **Connect Gmail**; webhook values to copy; WhatsApp test send |
 
@@ -72,7 +73,7 @@ smart-inbox/
 │   │   └── middleware/auth.js  admin-token auth
 │   └── test/                   node:test unit + API tests
 ├── frontend/                   React 19 + Vite dashboard
-│   └── src/pages/              Dashboard, Inbox, Tasks, Knowledge, AI agent, Test a message, Connections, Settings
+│   └── src/pages/              Dashboard, AI brain, Inbox, Tasks, Knowledge, AI agent, Test a message, Connections, Settings
 ├── docs/SETUP-GUIDE.md         step-by-step: run, teach, connect Claude / Gmail / WhatsApp, go online
 ├── Dockerfile                  one image: builds the frontend, runs the API
 └── docker-compose.yml          app + MongoDB
@@ -200,6 +201,10 @@ All `/api/*` routes (except webhooks, health and the Gmail OAuth callback) need 
 | POST | `/api/simulate` | Inject a test message (`{ channel, name, email or phone, subject, text }`) |
 | GET | `/api/events?token=` | Live updates (Server-Sent Events) |
 | POST | `/api/conversations/:id/whatsapp-template` | Send the approved template (WhatsApp, after 24 h) |
+| GET | `/api/brain?days=7\|30\|90` | AI brain numbers: topics, growth, newest items, missing facts |
+| GET, POST | `/api/brain/ideas` | List ideas / save your own |
+| POST | `/api/brain/ideas/ask` | Claude improves `idea`, or suggests new ideas when it is empty (uses Claude credit) |
+| PATCH, DELETE | `/api/brain/ideas/:id` | Change the status (`new`, `planned`, `done`) / delete |
 | GET | `/api/agent/performance?days=7\|30\|90` | AI agent numbers: rates, daily chart, confidence check, breakdowns, tips |
 | GET | `/api/agent/review?type=edited\|rejected\|lowconf` | Drafts to learn from |
 | POST | `/api/agent/review/:messageId` | Mark a draft `{ status: "learned" \| "dismissed" }` |

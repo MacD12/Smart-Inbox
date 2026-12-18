@@ -7,3 +7,4 @@ export { AuditLog } from './AuditLog.js';
 export { Task } from './Task.js';
 export { Secret } from './Secret.js';
 export { TrainingExample } from './TrainingExample.js';
+export { Idea, IDEA_AREAS, IDEA_STATUSES } from './Idea.js';

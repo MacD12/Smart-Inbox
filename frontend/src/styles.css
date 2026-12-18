@@ -401,3 +401,120 @@ input:disabled, textarea:disabled { background: #f6f8fa; color: var(--muted); cu
 .kb-meta .live-pill { margin-top: 0; }
 .section-pill { background: #eef2f8; color: var(--brand-2); }
 .handoff-pill { background: var(--warn-soft); color: var(--warn); }
+
+
+/* ---------------------------------------------------------------
+   AI brain page. Blue = knowledge, orange = training points (chart slots 1 and 2) everywhere on the page.
+   --------------------------------------------------------------- */
+.with-icon { display: inline-flex; align-items: center; gap: 7px; }
+.actions .push { margin-left: auto; }
+.brain-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; flex-wrap: wrap; margin-bottom: 20px; }
+.brain-head p { margin: 0; max-width: 620px; }
+.brain-head > div:first-child { flex: 1 1 340px; min-width: 0; }
+.brain-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.refreshing { opacity: .6; transition: opacity .2s .15s; }
+.brain-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+.brain-tile { display: flex; flex-direction: column; gap: 4px; }
+.brain-tile b { font-size: 32px; }
+.brain-tile small { font-size: 12px; }
+.brain-tile-label { display: flex; align-items: center; gap: 7px; }
+.brain-map-head { margin-bottom: 4px; } .brain-map-head h3 { margin: 0; }
+
+.brain-map .map { display: block; width: 100%; height: auto; }
+.brain-map.as-list .map, .brain-map:not(.as-list) .topic-bars { display: none; }
+.map text { font-family: inherit; fill: var(--ink); }
+.map .link-line { fill: none; stroke: #d3dbe5; stroke-width: 1.5; transition: stroke .15s; }
+.map .link-line.fresh { stroke: #9cc3f1; }
+.map .link-line.on { stroke: var(--s1); stroke-width: 2.5; }
+.map .core { fill: var(--brand); } .map .core-halo { fill: var(--brand-soft); }
+.map .core-n { fill: #fff; font-size: 26px; font-weight: 700; text-anchor: middle; letter-spacing: -0.03em; }
+.map .core-l { fill: #fff; font-size: 12px; text-anchor: middle; }
+.map .topic { fill: var(--s1); } .map .train { fill: var(--s2); }
+.map .ring { fill: none; stroke: var(--s1); stroke-width: 2; opacity: .45; transform-box: fill-box; transform-origin: center; animation: brain-pulse 2.6s ease-in-out infinite; }
+@keyframes brain-pulse { 50% { transform: scale(1.18); opacity: .15; } }
+.map .node { cursor: pointer; outline: none; }
+.map .hit { fill: transparent; transition: fill .15s; }
+.map .node:hover .hit { fill: var(--hover); } .map .node.on .hit { fill: #eaf2fc; }
+.map .node:focus-visible .hit { stroke: var(--brand); stroke-width: 2; }
+.map .node-l { font-size: 13.5px; font-weight: 600; } .map .node-l.mid { text-anchor: middle; }
+.map .node-s { font-size: 12px; fill: var(--muted); }
+.dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.dot.k { background: var(--s1); } .dot.tr { background: var(--s2); }
+.dot.fresh { background: #fff; border: 2px solid #8fbcf0; }
+.map-hint { text-align: center; margin: 8px 0 0; }
+
+.topic-bars { display: grid; gap: 2px; }
+.topic-bars button { display: grid; grid-template-columns: minmax(150px, 290px) 1fr 32px 70px; gap: 12px; align-items: center; text-align: left; border: 0; background: none; padding: 7px 8px; font-weight: 500; }
+.topic-bars button.on { background: #eaf2fc; }
+.topic-bar { height: 12px; } .topic-bar i { display: block; height: 100%; background: var(--s1); border-radius: 0 4px 4px 0; }
+.topic-items { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.topic-items h4 { margin: 0; font-size: 14px; }
+.topic-items ul { list-style: none; margin: 10px 0 0; padding: 0; columns: 2; column-gap: 28px; font-size: 13px; }
+.topic-items li { break-inside: avoid; padding: 5px 0; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.tag-new { background: #e6f0fb; color: #1d5fa8; }
+
+.growth .legend { margin-top: -8px; }
+.growth-wrap { display: grid; grid-template-columns: 36px 1fr; height: 180px; padding: 6px 8px 24px 0; }
+.growth-plot { position: relative; outline: none; border-bottom: 1px solid #d5dae1; cursor: crosshair; }
+.growth-plot:focus-visible { box-shadow: var(--ring); border-radius: 4px; }
+.growth-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.growth .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.growth .l1 { stroke: var(--s1); } .growth .l2 { stroke: var(--s2); }
+.growth .area { opacity: .1; } .growth .a1 { fill: var(--s1); } .growth .a2 { fill: var(--s2); }
+.growth .end-dot { position: absolute; width: 10px; height: 10px; margin: 0; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 2px #fff; }
+.crosshair { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--faint); }
+.growth .tip { min-width: 130px; }
+.x-label { position: absolute; bottom: -22px; font-size: 11px; color: var(--muted); } .x-label.start { left: 0; } .x-label.end { right: 0; }
+
+.learned, .missing { list-style: none; margin: 0; padding: 0; }
+.learned li { display: flex; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line-2); }
+.learned li:last-child, .missing li:last-child { border-bottom: 0; }
+.learned li > div { min-width: 0; } .learned b { font-weight: 600; font-size: 13.5px; overflow-wrap: anywhere; } .learned p { margin: 2px 0; overflow-wrap: anywhere; }
+.learned small { display: block; font-size: 12px; }
+.learned p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.learned-icon { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; }
+.learned-icon.knowledge { background: #e6f0fb; color: #1d5fa8; } .learned-icon.training { background: #feeee6; color: #a8430f; }
+.hbar-track.meter { height: 16px; }
+.meter-track { flex: 1; height: 8px; border-radius: 999px; background: #dbe9fa; overflow: hidden; }
+.meter-fill { display: block; height: 100%; border-radius: 999px; background: var(--s1); }
+.meter .hbar-value { min-width: 38px; text-align: right; }
+.brain-next { margin: 14px 0 0; font-size: 13px; }
+.missing li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line-2); font-size: 13px; }
+.missing small { display: block; font-size: 12px; } .missing button { white-space: nowrap; }
+
+.idea-box { background: #f8fafc; border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+.idea-box label { margin: 0; } .idea-box p { margin: 10px 0 0; }
+.idea-list { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; align-items: start; }
+.idea { border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.idea h4 { margin: 10px 0 6px; font-size: 15px; overflow-wrap: anywhere; } .idea p { margin: 6px 0; font-size: 13.5px; overflow-wrap: anywhere; }
+.idea .kb-form { margin-top: 12px; }
+
+.brain-card { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: 20px; }
+.brain-card h3 { margin: 0; font-size: 16px; }
+.brain-card-icon { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 14px; background: var(--brand); color: #fff; }
+.brain-card dl { display: flex; gap: 26px; flex-wrap: wrap; margin: 0 auto 0 8px; }
+.brain-card dl > div { display: flex; flex-direction: column-reverse; }
+.brain-card dt { font-size: 12px; color: var(--muted); } .brain-card dd { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+
+/* Client view: the brain page alone, centred */
+.layout.presenting { grid-template-columns: 1fr; }
+.layout.presenting .brain { margin: 0 auto; }
+
+@media (max-width: 1000px) {
+  .brain-tiles { grid-template-columns: repeat(2, 1fr); }
+  .idea-list { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) { /* the map's labels would be too small to read: show the list */
+  .brain-map .map, .map-toggle { display: none; }
+  .brain-map:not(.as-list) .topic-bars { display: grid; }
+  .topic-bars button { grid-template-columns: 1fr 70px 28px; } .topic-bars small { display: none; }
+  .topic-items ul { columns: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .map .ring { animation: none; } }
+@media print {
+  .layout.presenting .brain-tools, .layout.presenting .tabs, .layout.presenting .map-hint, .layout.presenting button.link { display: none; }
+  .layout.presenting .content { padding: 0; }
+  .layout.presenting * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .layout.presenting .card, .layout.presenting .kpi { box-shadow: none; }
+  .layout.presenting .idea, .layout.presenting .kpi, .layout.presenting .brain-map, .layout.presenting .learned li, .layout.presenting .missing li { break-inside: avoid; }
+}

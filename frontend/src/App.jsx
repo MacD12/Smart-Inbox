@@ -10,14 +10,16 @@ import Settings from './pages/Settings.jsx';
 import Simulator from './pages/Simulator.jsx';
 import Connections from './pages/Connections.jsx';
 import Agent from './pages/Agent.jsx';
+import Brain from './pages/Brain.jsx';
 import Toasts from './components/Toasts.jsx';
 import {
-  LayoutDashboard, Inbox as InboxIcon, ListTodo, BookOpen, Bot, FlaskConical, Cable, Settings as SettingsIcon,
+  LayoutDashboard, Brain as BrainIcon, Inbox as InboxIcon, ListTodo, BookOpen, Bot, FlaskConical, Cable, Settings as SettingsIcon,
   LogOut, MessageCircle, Sparkles, ShieldCheck, KeyRound, Eye, EyeOff, ArrowRight, LoaderCircle,
 } from 'lucide-react';
 
 const PAGES = [
   { id: 'dashboard', Icon: LayoutDashboard },
+  { id: 'brain', Icon: BrainIcon },
   { id: 'inbox', Icon: InboxIcon },
   { id: 'tasks', Icon: ListTodo },
   { id: 'knowledge', Icon: BookOpen },
@@ -102,6 +104,8 @@ export default function App() {
   const { t } = useI18n();
   const [authed, setAuthed] = useState(!!getToken());
   const [page, setPage] = useState('dashboard');
+  const [pageOptions, setPageOptions] = useState({}); // what a link asked the page to open with
+  const [present, setPresent] = useState(false); // AI brain > Client view: only that page is on screen
   const [openConversation, setOpenConversation] = useState(null);
   const [tick, setTick] = useState(0); // bumps on message/conversation updates so pages refetch
   const [channelTick, setChannelTick] = useState(0); // bumps on connection status updates (every email check)
@@ -129,17 +133,18 @@ export default function App() {
   }, [authed]);
 
   function logout() { clearToken(); setAuthed(false); }
-  function openInInbox(id) { setOpenConversation(id); setPage('inbox'); }
+  function go(id, options = {}) { setPageOptions(options); setPage(id); }
+  function openInInbox(id) { setOpenConversation(id); go('inbox'); }
 
   if (!authed) return <Login onLogin={() => setAuthed(true)} />;
 
   return (
-    <div className="layout">
-      <aside className="sidebar">
+    <div className={`layout ${present ? 'presenting' : ''}`}>
+      {!present && <aside className="sidebar">
         <Logo />
         <nav>
           {PAGES.map(({ id, Icon }) => (
-            <button key={id} className={page === id ? 'active' : ''} onClick={() => setPage(id)} aria-current={page === id ? 'page' : undefined}>
+            <button key={id} className={page === id ? 'active' : ''} onClick={() => go(id)} aria-current={page === id ? 'page' : undefined}>
               <Icon size={18} className="icon" />{t(`nav.${id}`)}
               {id === 'inbox' && badge > 0 && <span className="badge">{badge}</span>}
             </button>
@@ -149,18 +154,19 @@ export default function App() {
           <LanguageSwitcher />
           <button className="logout" onClick={logout}><LogOut size={16} />{t('app.signOut')}</button>
         </div>
-      </aside>
+      </aside>}
       <main className="content">
-        {page === 'dashboard' && <Dashboard tick={tick} onOpen={openInInbox} />}
+        {page === 'dashboard' && <Dashboard tick={tick} onOpen={openInInbox} onOpenBrain={() => go('brain')} />}
+        {page === 'brain' && <Brain tick={tick} present={present} onPresent={setPresent} onNavigate={go} />}
         {page === 'inbox' && <Inbox tick={tick} selectedId={openConversation} onSelect={setOpenConversation} />}
         {page === 'tasks' && <Tasks tick={tick} onOpen={openInInbox} />}
-        {page === 'knowledge' && <Knowledge />}
-        {page === 'agent' && <Agent tick={tick} onOpen={openInInbox} />}
+        {page === 'knowledge' && <Knowledge initialQuery={pageOptions.query} />}
+        {page === 'agent' && <Agent tick={tick} onOpen={openInInbox} initialTab={pageOptions.tab} />}
         {page === 'simulator' && <Simulator onOpen={openInInbox} />}
         {page === 'channels' && <Connections tick={`${tick}-${channelTick}`} />}
         {page === 'settings' && <Settings />}
       </main>
-      <Toasts items={toasts} onOpen={openInInbox} />
+      {!present && <Toasts items={toasts} onOpen={openInInbox} />}
     </div>
   );
 }
