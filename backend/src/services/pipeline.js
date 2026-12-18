@@ -5,6 +5,7 @@ import { offlineAnalyze } from './ai.js';
 import { answerMessage } from './localBrain.js';
 import { recordGap } from './learning.js';
 import { recordAiCall } from './aiCalls.js';
+import { buildTrace } from './decision.js';
 import { aiLimits } from './budget.js';
 import { decide, shouldSendAway, inWhatsAppWindow } from './rules.js';
 import { skipReason } from './skip.js';
@@ -130,7 +131,7 @@ export async function continueInbound({ contact, convo, inbound, skip, pendingUn
 }
 
 /** No AI call: tag the message with the free local rules, or close a short "thank you". */
-async function finishSkipped({ contact, convo, inbound, skip }, { source = 'inbound' } = {}) {
+async function finishSkipped({ contact, convo, inbound, skip, answered = [inbound] }, { source = 'inbound' } = {}) {
   let tags;
   if (skip.kind === 'acknowledgement') {
     // The conversation keeps its tags: "thanks" says nothing new about it.
@@ -145,7 +146,11 @@ async function finishSkipped({ contact, convo, inbound, skip }, { source = 'inbo
   }
   await convo.save();
   const decision = { action: 'ignore', reason: skip.reason };
-  await recordAiCall({ route: 'skipped', conversation: convo._id, message: inbound._id, channel: convo.channel, source, category: tags.category, language: tags.language, decision: decision.action });
+  const skipped = skip.kind === 'acknowledgement' ? skip.kind : contact.blocked ? 'blocked' : 'channel_off';
+  await recordAiCall({
+    route: 'skipped', conversation: convo._id, message: inbound._id, channel: convo.channel, source, category: tags.category, language: tags.language, decision: decision.action,
+    trace: buildTrace({ channel: convo.channel, source, messages: answered, skipped, decision }),
+  });
   await audit('message.ignored', convo._id, { reason: skip.reason });
   if (skip.kind === 'off' && !contact.blocked) alertIfNeeded(tags, convo, contact);
   bus.emit('conversation.updated', { id: convo._id });
@@ -176,18 +181,19 @@ onQuiet(async (conversationId, messages, { settle, givenUp }) => {
   const skip = skipReason({ text: '', channel: convo.channel, contact, settings });
   if (skip) {
     await settle();
-    await finishSkipped({ contact, convo, inbound: messages.at(-1), skip });
+    await finishSkipped({ contact, convo, inbound: messages.at(-1), skip, answered: messages });
     return;
   }
-  await answer({ contact, convo, messages, settle });
+  await answer({ contact, convo, messages, settle, waited: true });
 });
 
 /**
  * Analyse one or more saved messages as one text, then send, draft or ignore the reply.
  * settle: marks the messages as answered. It runs after the reply is saved and before it is sent, so a crash
  * can never send the same reply twice.
+ * waited: the messages come out of the WhatsApp quiet period.
  */
-async function answer({ contact, convo, messages, settle = async () => {} }, { now = new Date(), source = 'inbound' } = {}) {
+async function answer({ contact, convo, messages, settle = async () => {}, waited = false }, { now = new Date(), source = 'inbound' } = {}) {
   const inbound = messages.at(-1);
   const channel = convo.channel;
   const text = messages.map((m) => m.body).join('\n');
@@ -205,8 +211,8 @@ async function answer({ contact, convo, messages, settle = async () => {} }, { n
 
   const examples = pickExamples(text, allExamples, { channel });
   // After a complaint, or with something the AI cannot see, the local brain never answers alone.
-  const allowLocal = !needsHuman && convo.category !== 'complaint' && convo.sentiment !== 'negative';
-  const analysis = await answerMessage({ channel, contact, history: history.reverse(), text, settings, knowledge, examples, prices, limits: aiLimits }, { allowLocal });
+  const complained = convo.category === 'complaint' || convo.sentiment === 'negative';
+  const analysis = await answerMessage({ channel, contact, history: history.reverse(), text, settings, knowledge, examples, prices, limits: aiLimits }, { unseen: Boolean(needsHuman), complained });
   if (analysis.examplesUsed?.length) {
     await TrainingExample.updateMany({ _id: { $in: analysis.examplesUsed } }, { $inc: { uses: 1 }, $set: { lastUsedAt: now } });
   }
@@ -220,6 +226,7 @@ async function answer({ contact, convo, messages, settle = async () => {} }, { n
   await recordAiCall({
     ...analysis.call, conversation: convo._id, message: inbound._id, channel, source,
     category: analysis.category, language: analysis.language, confidence: analysis.confidence, decision: decision.action,
+    trace: buildTrace({ channel, source, messages, waited, analysis, decision, settings, unseen: Boolean(needsHuman), knowledge, examples }),
   });
   await recordGap({ analysis, conversation: convo._id, message: inbound._id });
 

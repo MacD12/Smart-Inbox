@@ -9,6 +9,7 @@ import { exampleFlags, groupGaps, loadSuggestions } from '../services/learning.j
 import { recordAiCall } from '../services/aiCalls.js';
 import { aiLimits, aiStatus } from '../services/budget.js';
 import { computeCache } from '../services/cacheStats.js';
+import { buildTrace, explainCall, loadDecision } from '../services/decision.js';
 import { decide } from '../services/rules.js';
 import { computePerformance, pickExamples } from '../services/training.js';
 import { computeWorkload } from '../services/workload.js';
@@ -76,6 +77,15 @@ r.get('/cache', asyncHandler(async (req, res) => {
 // ---- The system's own brain: how often does it agree with Claude? ----
 
 r.get('/readiness', asyncHandler(async (_req, res) => res.json({ ...(await loadReadiness()), claude: !isDemoAI() })));
+
+// ---- How the agent decided about one message ----
+
+r.get('/decision/:messageId', asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.messageId)) return res.status(400).json({ error: 'Bad id' });
+  const found = await loadDecision(req.params.messageId);
+  if (!found) return res.status(404).json({ error: 'Not found' });
+  res.json(found);
+}));
 
 // ---- Improve: drafts a person changed, threw away, or the AI was unsure about ----
 
@@ -198,13 +208,16 @@ r.post('/try', asyncHandler(async (req, res) => {
   const examples = pickExamples(text, allExamples, { channel });
   const analysis = await answerMessage({ channel, contact: {}, history: [], text, settings, knowledge, examples, prices, limits: aiLimits });
   const decision = decide({ analysis, settings, channel, contact: {}, recentAutoReplies: 0 });
-  await recordAiCall({
+  const call = {
     ...analysis.call, channel, source: 'try',
     category: analysis.category, language: analysis.language, confidence: analysis.confidence, decision: decision.action,
-  });
+    trace: buildTrace({ channel, source: 'try', analysis, decision, settings, knowledge, examples }),
+  };
+  await recordAiCall(call);
   res.json({
     analysis,
     decision,
+    how: await explainCall(call), // nothing is saved under a message id here, so the decision comes with the answer
     examples: examples.map(({ example, score }) => ({ id: example._id, customerMessage: example.customerMessage, score: Math.round(Math.min(score, 1) * 100) / 100 })),
   });
 }));

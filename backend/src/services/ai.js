@@ -160,11 +160,14 @@ export async function analyzeMessage({ channel, contact, history = [], text, set
     const a = offline();
     return { ...a, call: { route: 'local', model: a.model, ok: true, latencyMs: Math.round(performance.now() - started), ...readUsage(null) } };
   }
+  // Why the second model was needed and what came of it, for the decision record. Codes only (services/decision.js).
+  let asked = null;
+  const withTrace = (call) => (asked ? { ...call, trace: { second: asked } } : call);
   // Claude could not answer: the customer's message still gets a draft, always for a person to check.
   const backup = (why, attempts, code) => {
     const a = offline();
     const call = attempts.length ? sumCalls('fallback', attempts) : { route: 'fallback', model: a.model, ok: false, errorCode: code, latencyMs: 0, ...readUsage(null) };
-    return { ...a, call, needs_human: true, confidence: Math.min(a.confidence, 0.5), reason: `${why} This is a simple backup answer, please check it. ${a.reason}` };
+    return { ...a, call: withTrace(call), needs_human: true, confidence: Math.min(a.confidence, 0.5), reason: `${why} This is a simple backup answer, please check it. ${a.reason}` };
   };
   const examplesPrompt = buildExamplesPrompt(examples);
   // A quote worked out from the live prices (level, dates, quantities, totals) for Claude to use.
@@ -187,16 +190,24 @@ export async function analyzeMessage({ channel, contact, history = [], text, set
   const paused = Boolean(stronger) && !(await limits()).second; // above 80% of the budget
   const second = paused ? '' : stronger;
   let route = quote && second ? 'claude_escalated' : 'claude';
+  if (quote && stronger) asked = { why: 'quote', result: paused ? 'paused' : 'answered' };
   let result = await callClaude(route === 'claude' ? model : second, prompt, settings, limits);
   const attempts = result.used ? [result.used] : [];
-  if (!result.answer) return backup(result.why, attempts, result.code);
+  const failed = (why, { code, used }) => ({ why, result: 'failed', code: code ?? used?.errorCode });
+  if (!result.answer) {
+    if (asked && !paused) asked = failed('quote', result);
+    return backup(result.why, attempts, result.code);
+  }
 
   let unchecked = ''; // the stronger model was needed but could not answer
+  const why = result.answer.category === 'complaint' ? 'complaint' : 'low_confidence';
   if (route === 'claude' && paused && needsEscalation(result.answer, settings)) {
+    asked = { why, result: 'paused' };
     unchecked = 'The stronger model is paused: 80% of the AI budget is used. Please check this answer.';
   } else if (route === 'claude' && second && needsEscalation(result.answer, settings)) {
     const better = await callClaude(second, prompt, settings, limits);
     if (better.used) attempts.push(better.used);
+    asked = better.answer ? { why, result: 'answered' } : failed(why, better);
     if (better.answer) { result = better; route = 'claude_escalated'; } else unchecked = `${better.why} This is the first model's answer, please check it.`;
   }
   const { answer } = result;
@@ -209,7 +220,7 @@ export async function analyzeMessage({ channel, contact, history = [], text, set
     confidence: clamp(answer.confidence),
     model: result.used.model,
     examplesUsed: examples.map(({ example }) => example._id).filter(Boolean),
-    call: sumCalls(route, attempts),
+    call: withTrace(sumCalls(route, attempts)),
   };
 }
 

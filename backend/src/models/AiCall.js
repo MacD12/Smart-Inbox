@@ -50,11 +50,23 @@ const aiCallSchema = new mongoose.Schema(
       }, { _id: false }),
       default: undefined,
     },
+    // How the decision was made, step by step (services/decision.js). Ids, numbers and codes only, never text.
+    trace: {
+      type: new mongoose.Schema({
+        messages: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Message' }], // all messages that were answered together
+        steps: [new mongoose.Schema({ stage: String, result: String, detail: mongoose.Schema.Types.Mixed }, { _id: false })],
+        own: mongoose.Schema.Types.Mixed, // the own brain: its checklist and the closest training example
+        used: { type: [mongoose.Schema.Types.Mixed], default: undefined }, // the texts Claude's reply looks built on
+      }, { _id: false }),
+      default: undefined,
+    },
     decision: String, // auto_send | draft | ignore (see services/rules.js)
     source: { type: String, enum: AI_SOURCES, default: 'inbound' },
   },
   { timestamps: true },
 );
 aiCallSchema.index({ createdAt: -1 });
+aiCallSchema.index({ message: 1 });
+aiCallSchema.index({ 'trace.messages': 1 });
 
 export const AiCall = mongoose.model('AiCall', aiCallSchema);

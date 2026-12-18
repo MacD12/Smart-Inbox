@@ -7,7 +7,7 @@ process.env.ADMIN_TOKEN = 'test-token';
 process.env.NODE_ENV = 'test';
 const { config } = await import('../src/config.js');
 const { ANALYSIS_SCHEMA, analyzeMessage, contentSimilarity, detectLanguage, hasNegativeWords, offlineAnalyze, setClaudeClient } = await import('../src/services/ai.js');
-const { answerMessage, compareBrains, computeReadiness, mayAnswer } = await import('../src/services/localBrain.js');
+const { allPassed, answerMessage, compareBrains, computeReadiness, mayAnswer, rowKey, whyLocal } = await import('../src/services/localBrain.js');
 const { amounts, exampleFlags, generalizeReply, groupGaps, namesAPerson, priceConflicts, sameDetails, suggestExamples } = await import('../src/services/learning.js');
 const { decide } = await import('../src/services/rules.js');
 const { reasonCode, similarity } = await import('../src/services/training.js');
@@ -47,9 +47,9 @@ after(() => {
 
 const withExample = (text, over = {}) => [{ example: { ...example, ...over }, score: similarity(text, over.customerMessage ?? example.customerMessage) }];
 const PARKING = 'Is airport parking available at the villa?';
-const ask = (text = PARKING, { over = {}, ready = true, allowLocal, ...input } = {}) => answerMessage(
+const ask = (text = PARKING, { over = {}, ready = true, unseen, complained, ...input } = {}) => answerMessage(
   { channel: 'email', contact: { name: 'Anna Berg' }, text, settings: { ...settings, ...over }, knowledge, prices, examples: withExample(text), businessName: 'Surf School', ...input },
-  { isReady: async () => ready, allowLocal },
+  { loadRow: async () => ({ samples: 30, agreement: 1, ready }), unseen, complained },
 );
 
 // ---- Shadow ----
@@ -140,7 +140,7 @@ test('local answer: a ready and ticked row with a matching example is answered w
 });
 
 test('local answer: asks Claude when the row is not ready, not ticked, not allowed here, or the setting is not "on"', async () => {
-  const cases = [{ ready: false }, { over: { localRows: [] } }, { over: { localRows: ['faq:si'] } }, { allowLocal: false }, { over: { localAnswering: 'shadow' } }, { over: { localAnswering: 'off' } }];
+  const cases = [{ ready: false }, { over: { localRows: [] } }, { over: { localRows: ['faq:si'] } }, { unseen: true }, { complained: true }, { over: { localAnswering: 'shadow' } }, { over: { localAnswering: 'off' } }];
   for (const [i, c] of cases.entries()) {
     const a = await ask(undefined, c);
     assert.deepEqual([a.call.route, calls], ['claude', i + 1], JSON.stringify(c));
@@ -151,7 +151,9 @@ test('local answer: never for complaints, payments, quotes, unhappy words, hando
   const why = (text, { example: ex = {}, examples, over = {} } = {}) => {
     const list = examples ?? withExample(text, { customerMessage: text, ...ex }); // a perfect example, so only the rule under test decides
     const input = { channel: 'email', contact: {}, text, knowledge, examples: list, prices, settings: { ...settings, ...over } };
-    return mayAnswer({ ...input, local: offlineAnalyze(input) });
+    const local = offlineAnalyze(input);
+    const checks = mayAnswer({ ...input, local, row: { ready: true }, settings: { ...input.settings, localRows: [rowKey(local.category, local.language)] } });
+    return allPassed(checks) ? whyLocal(checks) : null;
   };
   assert.match(why(PARKING), /^matches a training example/);
   assert.equal(why('The room was terrible and dirty, is parking free?'), null, 'complaint');

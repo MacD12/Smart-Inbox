@@ -168,6 +168,11 @@ training example by at least `localExampleThreshold` (default 0.8). It never ans
 customers, facts a person must confirm, or languages other than English, Sinhala and Tamil, and its replies follow the same
 auto-send rules as Claude's. `off`: only Claude. The rules are in `backend/src/services/localBrain.js`.
 
+**How the agent decided.** Every message keeps a record of its steps (`AiCall.trace`, `backend/src/services/decision.js`): where
+it went, the own brain's whole checklist, and which facts and lessons the reply looks built on. It holds ids, numbers and
+short codes, never message text; `GET /api/agent/decision/:messageId` looks the texts up. Which facts Claude used is a guess
+from shared words, so it can be empty for a reply in another language than the knowledge base.
+
 ### 2. Gmail and 3. WhatsApp
 
 **Follow the step-by-step guide: [docs/SETUP-GUIDE.md](docs/SETUP-GUIDE.md)** (Gmail = Part 4, WhatsApp = Part 5).
@@ -241,6 +246,7 @@ All `/api/*` routes (except webhooks, health and the Gmail OAuth callback) need 
 | GET | `/api/agent/performance?days=7\|30\|90` | AI agent numbers: rates, daily chart, confidence check, breakdowns, tips |
 | GET | `/api/agent/workload?days=7\|30\|90` | Messages per day by who answered, cost per day and per answer, budget |
 | GET | `/api/agent/review?type=edited\|rejected\|lowconf` | Drafts to learn from |
+| GET | `/api/agent/decision/:messageId` | How the agent decided: every step, the own brain's checklist, facts and lessons used, the reply |
 | GET | `/api/agent/readiness` | How often the local brain agrees with Claude, per message type and language |
 | GET | `/api/agent/suggested` | Unchanged Claude drafts as suggested training examples |
 | GET | `/api/agent/gaps` | Questions the knowledge base cannot answer, grouped |
