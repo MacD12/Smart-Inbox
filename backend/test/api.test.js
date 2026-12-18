@@ -97,7 +97,11 @@ test('WhatsApp webhook: message in, auto-reply, delivery status, reaction ignore
   const { Message, Conversation } = await import('../src/models/index.js');
   const value = (messages) => ({ entry: [{ changes: [{ field: 'messages', value: { contacts: [{ wa_id: '94779990001', profile: { name: 'Hook' } }], messages } }] }] });
   assert.equal((await waHook(value([{ from: '94779990001', id: 'wamid.hook1', type: 'text', text: { body: 'What are your opening hours?' } }]))).status, 200);
-  const reply = await waitFor(() => Message.findOne({ direction: 'outbound', sentBy: 'ai_auto', body: /9am/ }));
+  // This chat's own reply, once it is sent: an earlier test also made a reply with "9am" in it.
+  const reply = await waitFor(async () => {
+    const c = await Conversation.findOne({ externalThreadId: '94779990001', status: 'replied' });
+    return c && Message.findOne({ conversation: c._id, direction: 'outbound', sentBy: 'ai_auto', body: /9am/ });
+  });
   assert.ok(reply, 'auto-reply was created');
 
   // Meta later reports the reply as read

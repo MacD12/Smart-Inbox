@@ -21,7 +21,7 @@ r.post('/', asyncHandler(async (req, res) => {
     from: b.channel === 'email' ? { email: b.email.toLowerCase(), name: b.name } : { phone: b.phone, name: b.name },
     subject: b.subject,
     text: b.text,
-  });
+  }, { source: 'test' });
   res.status(201).json({
     conversationId: result.conversation._id,
     analysis: result.analysis,

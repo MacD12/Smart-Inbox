@@ -7,6 +7,7 @@ import { asyncHandler } from '../middleware/auth.js';
 import { config, isDemoAI } from '../config.js';
 import { claudeState } from '../services/ai.js';
 import { compareAccepted, computeBrain } from '../services/brain.js';
+import { recordAiCall } from '../services/aiCalls.js';
 import { askForIdeas } from '../services/ideas.js';
 import { expandPrices, getPriceItems } from '../services/priceSync.js';
 import { computePerformance, outcomeOf } from '../services/training.js';
@@ -100,7 +101,7 @@ r.post('/ideas/ask', rateLimit({ windowMs: 60_000, limit: 6 }), asyncHandler(asy
   let ideas;
   try {
     const reviews = await reviewedReplies(messages);
-    ideas = await askForIdeas({ idea, language, brain, performance, settings, reviews, existing: existing.map((x) => x.title) });
+    ideas = await askForIdeas({ idea, language, brain, performance, settings, reviews, existing: existing.map((x) => x.title) }, { onCall: (call) => recordAiCall({ ...call, source: 'ideas' }) });
   } catch (err) {
     console.warn(`[brain] ${err.message}`);
     return res.status(502).json({ error: err.message });

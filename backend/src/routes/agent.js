@@ -5,6 +5,7 @@ import { Conversation, Message, KnowledgeItem, Setting, TrainingExample, AuditLo
 import { asyncHandler } from '../middleware/auth.js';
 import { isDemoAI } from '../config.js';
 import { analyzeMessage } from '../services/ai.js';
+import { recordAiCall } from '../services/aiCalls.js';
 import { decide } from '../services/rules.js';
 import { computePerformance, pickExamples } from '../services/training.js';
 import { expandPrices, getPriceItems, loadAgentKnowledge, priceTokenError } from '../services/priceSync.js';
@@ -137,6 +138,10 @@ r.post('/try', asyncHandler(async (req, res) => {
   const examples = pickExamples(text, allExamples, { channel });
   const analysis = await analyzeMessage({ channel, contact: {}, history: [], text, settings, knowledge, examples, prices });
   const decision = decide({ analysis, settings, channel, contact: {}, recentAutoReplies: 0 });
+  await recordAiCall({
+    ...analysis.call, channel, source: 'try',
+    category: analysis.category, language: analysis.language, confidence: analysis.confidence, decision: decision.action,
+  });
   res.json({
     analysis,
     decision,

@@ -2,6 +2,7 @@ import { Contact, Conversation, Message, Setting, AuditLog, Task, TrainingExampl
 import { pickExamples } from './training.js';
 import { loadAgentKnowledge } from './priceSync.js';
 import { analyzeMessage } from './ai.js';
+import { recordAiCall } from './aiCalls.js';
 import { decide, shouldSendAway, inWhatsAppWindow } from './rules.js';
 import { sendWhatsAppText } from '../channels/whatsapp.js';
 import { sendEmail } from '../channels/email.js';
@@ -74,8 +75,9 @@ export async function applyDeliveryStatus({ externalId, status, error }) {
  * Main entry point for every inbound message, whatever the channel.
  * input: { channel, from: { email | phone, name }, text, subject?, externalId?, externalThreadId?, rfcMessageId?,
  *          needsHuman? (reason: never auto-send, e.g. a voice note the AI cannot hear) }
+ * source: 'inbound' for a real message, 'test' for the Simulator (see models/AiCall.js)
  */
-export async function processInbound(input, { now = new Date() } = {}) {
+export async function processInbound(input, { now = new Date(), source = 'inbound' } = {}) {
   if (!input.text?.trim()) return null;
   if (input.externalId && (await Message.exists({ externalId: input.externalId }))) return null; // dedupe webhook retries
 
@@ -105,6 +107,11 @@ export async function processInbound(input, { now = new Date() } = {}) {
   const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
   const recentAutoReplies = await Message.countDocuments({ conversation: convo._id, sentBy: 'ai_auto', createdAt: { $gte: oneHourAgo } });
   const decision = decide({ analysis, settings, channel: input.channel, contact, recentAutoReplies, now });
+  // Before anything is sent or saved: the call is already paid for, so it counts even if a later step fails.
+  await recordAiCall({
+    ...analysis.call, conversation: convo._id, message: inbound._id, channel: input.channel, source,
+    category: analysis.category, language: analysis.language, confidence: analysis.confidence, decision: decision.action,
+  });
 
   Object.assign(convo, {
     category: analysis.category, urgency: analysis.urgency, sentiment: analysis.sentiment,

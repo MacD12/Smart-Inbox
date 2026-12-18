@@ -1,5 +1,6 @@
 import { config } from '../config.js';
 import { answerText, explainClaudeError, getClient, languageName } from './ai.js';
+import { errorCodeOf, readUsage } from './aiCalls.js';
 import { IDEA_AREAS } from '../models/index.js';
 
 /** Ideas for improving the agent and the business, written by Claude from the agent's real results. */
@@ -69,9 +70,17 @@ Rules:
   };
 }
 
-/** Ask Claude. Returns ideas ready to save; throws an Error with a plain message when Claude cannot answer. */
-export async function askForIdeas(input) {
+/**
+ * Ask Claude. Returns ideas ready to save; throws an Error with a plain message when Claude cannot answer.
+ * onCall gets what the call used (tokens, cost, time), also when it failed.
+ */
+export async function askForIdeas(input, { onCall = () => {} } = {}) {
   const { system, content } = buildIdeasRequest(input);
+  const started = performance.now();
+  const measure = (res, errorCode) => ({
+    route: 'claude', model: res?.model || config.claude.model, ok: !errorCode, errorCode, stopReason: res?.stop_reason ?? undefined,
+    latencyMs: Math.round(performance.now() - started), ...readUsage(res, config.claude.model),
+  });
   let response;
   try {
     response = await getClient().beta.messages.create({
@@ -84,12 +93,14 @@ export async function askForIdeas(input) {
       output_config: { effort: 'medium', format: { type: 'json_schema', schema: IDEA_SCHEMA } },
     }, { timeout: 120_000, maxRetries: 1 });
   } catch (err) {
+    await onCall(measure(null, errorCodeOf(err)));
     throw new Error(explainClaudeError(err), { cause: err });
   }
-  if (response.stop_reason === 'refusal') throw new Error('Claude declined this request.');
-
-  let list;
-  try { list = JSON.parse(answerText(response)).ideas; } catch { list = null; }
+  let list = null;
+  try { list = JSON.parse(answerText(response)).ideas; } catch { /* reported below */ }
+  const refused = response.stop_reason === 'refusal';
+  await onCall(measure(response, refused ? 'refusal' : Array.isArray(list) ? undefined : response.stop_reason === 'max_tokens' ? 'max_tokens' : 'unreadable_answer'));
+  if (refused) throw new Error('Claude declined this request.');
   if (!Array.isArray(list)) throw new Error('Claude sent an answer that could not be read. Please try again.');
   return list.filter((x) => x?.title?.trim()).slice(0, input.idea ? 1 : 4).map((x) => {
     const draft = x.area === 'knowledge';

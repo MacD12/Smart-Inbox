@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { buildQuote } from './quote.js';
 import { config, isDemoAI } from '../config.js';
 import { CATEGORIES } from '../models/index.js';
+import { errorCodeOf, readUsage } from './aiCalls.js';
 
 /**
  * The "brain": reads one inbound message (plus history and the knowledge base),
@@ -131,24 +132,41 @@ function buildExamplesPrompt(examples) {
 
 /**
  * examples: training examples already picked for this message ([{ example, score }], see services/training.js).
- * The result carries examplesUsed (ids) so their use can be tracked.
+ * The result carries examplesUsed (ids) so their use can be tracked, and call: who answered, the tokens, the
+ * cost and the time (saved as an AiCall by the caller).
  */
 export async function analyzeMessage({ channel, contact, history = [], text, settings, knowledge, examples = [], prices = [], businessName = config.businessName, now = new Date() }) {
   const defaultLanguage = settings?.defaultLanguage || 'en';
   const offline = () => ({ ...offlineAnalyze({ channel, contact, text, knowledge, examples, prices, businessName, defaultLanguage, now }), model: 'offline-rules' });
-  if (isDemoAI()) return offline();
-  // Claude could not answer: the customer's message still gets a draft, always for a person to check.
-  const backup = (why) => {
+  if (isDemoAI()) {
+    const started = performance.now();
     const a = offline();
-    return { ...a, needs_human: true, confidence: Math.min(a.confidence, 0.5), reason: `${why} This is a simple backup answer, please check it. ${a.reason}` };
+    return { ...a, call: { route: 'local', model: a.model, ok: true, latencyMs: Math.round(performance.now() - started), ...readUsage(null) } };
+  }
+  const started = performance.now();
+  // What this call to Claude used. A declined or unreadable answer is paid for too, so it is counted the same way.
+  const measure = (response, errorCode) => ({
+    route: errorCode ? 'fallback' : 'claude',
+    model: response?.model || config.claude.model,
+    ok: !errorCode,
+    errorCode,
+    stopReason: response?.stop_reason ?? undefined,
+    latencyMs: Math.round(performance.now() - started),
+    ...readUsage(response, config.claude.model),
+  });
+  // Claude could not answer: the customer's message still gets a draft, always for a person to check.
+  const backup = (why, call) => {
+    const a = offline();
+    return { ...a, call, needs_human: true, confidence: Math.min(a.confidence, 0.5), reason: `${why} This is a simple backup answer, please check it. ${a.reason}` };
   };
   const examplesPrompt = buildExamplesPrompt(examples);
   // A quote worked out from the live prices (level, dates, quantities, totals) for Claude to use.
   const quote = buildQuote(text, prices, { now });
   const quotePrompt = quote && `A quote worked out from our live price list for this message. Its prices and totals are correct: use them, write it in the customer's language, and keep the card layout for the packages. It was made by simple rules, so if it misses what the customer asked for, answer their question from the knowledge base prices instead:\n\n${quote.text}`;
 
+  let response;
   try {
-    const response = await getClient().beta.messages.create({
+    response = await getClient().beta.messages.create({
       model: config.claude.model,
       max_tokens: 16000, // room for the model's thinking as well as the reply (only what is used is paid for)
       // If a safety filter wrongly declines a normal message, another Claude model answers in the same call.
@@ -165,11 +183,11 @@ export async function analyzeMessage({ channel, contact, history = [], text, set
       output_config: { effort: 'low', format: { type: 'json_schema', schema: ANALYSIS_SCHEMA } },
     });
 
-    if (response.stop_reason === 'refusal') return backup('Claude declined this message.');
+    if (response.stop_reason === 'refusal') return backup('Claude declined this message.', measure(response, 'refusal'));
     const parsed = readAnswer(response);
     if (!parsed) {
       claudeFailed('Claude sent an answer that could not be read.');
-      return backup('Claude sent an answer that could not be read.');
+      return backup('Claude sent an answer that could not be read.', measure(response, response.stop_reason === 'max_tokens' ? 'max_tokens' : 'unreadable_answer'));
     }
     Object.assign(claudeState, { lastOkAt: new Date(), lastError: null, lastErrorAt: null });
     return {
@@ -180,12 +198,13 @@ export async function analyzeMessage({ channel, contact, history = [], text, set
       confidence: clamp(parsed.confidence),
       model: response.model,
       examplesUsed: examples.map(({ example }) => example._id).filter(Boolean),
+      call: measure(response),
     };
   } catch (err) {
     const why = explainClaudeError(err);
     claudeFailed(why);
     console.warn(`[ai] ${why} A backup answer was written for a person to check.`);
-    return backup(why);
+    return backup(why, measure(response, errorCodeOf(err)));
   }
 }
 

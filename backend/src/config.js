@@ -6,6 +6,48 @@ const on = (v) => String(v ?? 'true').trim().toLowerCase() !== 'false';
 // money), even with a live mailbox and key in .env.
 const testRun = Boolean(process.env.NODE_TEST_CONTEXT);
 
+/**
+ * Claude prices in USD per million tokens, used to work out what each call cost (services/aiCalls.js).
+ * CONFIRM THESE NUMBERS on the Anthropic pricing page before you rely on the costs: https://platform.claude.com/docs/en/about-claude/pricing
+ * They can change, and this table does not update itself. To change one without touching the code, set
+ * CLAUDE_PRICES in .env (JSON). Only the numbers you give are replaced, for example:
+ *   CLAUDE_PRICES={"claude-haiku-5-5":{"input":0.1,"output":0.5}}
+ */
+const PRICES = {
+  // Haiku 5.5 costs more when the whole prompt is longer than 100,000 tokens ("long").
+  'claude-haiku-5-5': {
+    input: 0.1, output: 0.5, cacheWrite5m: 0.125, cacheWrite1h: 0.2, cacheRead: 0.01,
+    long: { over: 100_000, input: 0.5, output: 2.5, cacheWrite5m: 0.625, cacheWrite1h: 1, cacheRead: 0.05 },
+  },
+  'claude-sonnet-5-5': { input: 2, output: 10, cacheWrite5m: 2.5, cacheWrite1h: 4, cacheRead: 0.1 },
+  'claude-opus-5-5': { input: 4, output: 20, cacheWrite5m: 5, cacheWrite1h: 8, cacheRead: 0.2 },
+  // Older models: they can answer when a newer one declines a message.
+  'claude-sonnet-5': { input: 2, output: 10, cacheWrite5m: 2.5, cacheWrite1h: 4, cacheRead: 0.2 },
+  'claude-opus-5': { input: 5, output: 25, cacheWrite5m: 6.25, cacheWrite1h: 10, cacheRead: 0.5 },
+  'claude-opus-4-8': { input: 5, output: 25, cacheWrite5m: 6.25, cacheWrite1h: 10, cacheRead: 0.5 },
+};
+const PRICE_KEYS = ['input', 'output', 'cacheWrite5m', 'cacheWrite1h', 'cacheRead'];
+
+/** The price table with the changes from CLAUDE_PRICES. A mistake in it is reported and ignored, never a crash. */
+export function loadPrices(json = '', table = PRICES) {
+  const out = structuredClone(table);
+  if (!json.trim()) return out;
+  let changes;
+  try { changes = JSON.parse(json); } catch { changes = null; }
+  if (!changes || typeof changes !== 'object' || Array.isArray(changes)) {
+    console.warn('[config] CLAUDE_PRICES is not valid JSON, so it was ignored.');
+    return out;
+  }
+  const valid = (p, keys) => keys.every((k) => Number.isFinite(p?.[k]) && p[k] >= 0);
+  for (const [model, change] of Object.entries(changes)) {
+    const price = { ...out[model], ...change };
+    if (out[model]?.long && change?.long) price.long = { ...out[model].long, ...change.long };
+    if (valid(price, PRICE_KEYS) && (!price.long || valid(price.long, ['over', ...PRICE_KEYS]))) out[model] = price;
+    else console.warn(`[config] CLAUDE_PRICES: "${model}" was ignored. It needs the numbers ${PRICE_KEYS.join(', ')}.`);
+  }
+  return out;
+}
+
 export const config = {
   port: Number(process.env.PORT || 4000),
   mongoUri: process.env.MONGODB_URI || 'mongodb://localhost:27017/smart-inbox',
@@ -18,6 +60,7 @@ export const config = {
   claude: {
     apiKey: testRun ? '' : (process.env.ANTHROPIC_API_KEY || '').trim(),
     model: process.env.CLAUDE_MODEL || 'claude-opus-5-5',
+    prices: loadPrices(process.env.CLAUDE_PRICES),
   },
   gmail: {
     enabled: on(process.env.GMAIL_ENABLED),
