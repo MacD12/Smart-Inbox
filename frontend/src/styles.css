@@ -536,3 +536,43 @@ input:disabled, textarea:disabled { background: #f6f8fa; color: var(--muted); cu
   .layout.presenting .card, .layout.presenting .kpi { box-shadow: none; }
   .layout.presenting .idea, .layout.presenting .kpi, .layout.presenting .brain-map, .layout.presenting .learned li, .layout.presenting .missing li { break-inside: avoid; }
 }
+
+/* ---------------------------------------------------------------
+   How it decided
+   --------------------------------------------------------------- */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.how-open { font-size: inherit; }
+.how { width: min(980px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0 24px 20px; overflow-y: auto; border: 0; border-radius: var(--radius); background: #fff; color: var(--ink); box-shadow: var(--shadow-md); text-align: start; }
+.how::backdrop { background: rgba(15, 23, 42, .45); }
+.how h4 { margin: 0 0 8px; }
+.how-top { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; margin: 0 -24px 14px; padding: 12px 24px; background: #fff; border-bottom: 1px solid var(--line); }
+.how-top h3 { margin: 0; }
+.how-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; } .how-head > div { min-width: 0; }
+.how-head .state { flex: none; } .how .state.none { background: #eef2f6; color: #475569; }
+.how-question { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+.how-text { white-space: pre-wrap; overflow-wrap: anywhere; } .how-text.short { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.how-note { padding: 10px 14px; border-radius: 10px; background: #eef2f6; color: var(--ink-2); }
+.how-numbers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 16px 0; }
+.how-numbers > div { display: flex; flex-direction: column; min-width: 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; }
+.how-numbers span { font-size: 12px; color: var(--muted); } .how-numbers b { font-size: 20px; line-height: 1.35; } .how-numbers b.words { font-size: 14px; line-height: 1.5; } .how-numbers small { font-size: 11px; overflow-wrap: anywhere; }
+.how-steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
+.how-steps li { position: relative; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border: 1px solid transparent; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.how-steps .passed { background: var(--ok-soft); color: var(--ok); } .how-steps .stopped, .how-steps .person { background: var(--warn-soft); color: var(--warn); border-color: #f6d9a5; }
+.how-steps .unused { background: #f1f4f8; color: var(--muted); font-weight: 500; }
+.how-why { margin: 4px 0 0; color: var(--ink-2); }
+.how-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 14px; align-items: start; margin-top: 16px; }
+.how-card { min-width: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; }
+.how-lesson { display: grid; gap: 2px; margin-bottom: 10px; }
+.how-checks { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.how-checks li { position: relative; display: flex; gap: 8px; align-items: flex-start; } .how-checks svg { flex: none; margin-top: 3px; }
+.how-checks .passed svg { color: var(--ok); } .how-checks .failed { color: var(--danger); } .how-checks .unused { color: var(--muted); }
+.how-tips { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--brand-soft); color: var(--brand-ink); font-size: 13px; } .how-tips ul, .how-used ul { margin: 4px 0 0; padding-inline-start: 18px; }
+.how-reply { padding: 10px 12px; border-radius: 10px; background: #f4f6f9; font-size: 13px; } .how-used { margin: 10px 0 0; } .how-used p { margin: 4px 0 0; }
+.how-line { display: flex; gap: 8px; align-items: flex-start; margin: 14px 0 0; padding: 10px 14px; border-radius: 10px; font-weight: 550; } .how-line svg { flex: none; margin-top: 2px; }
+.how-line.good { background: var(--ok-soft); color: var(--ok); } .how-line.bad { background: var(--warn-soft); color: var(--warn); }
+.how-form { margin-top: 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: #fafbfc; }
+.how footer > .actions { margin-top: 16px; }
+@media (max-width: 700px) {
+  .how { padding: 0 16px 16px; } .how-top { margin: 0 -16px 12px; padding: 10px 16px; }
+  .how-head { flex-direction: column; gap: 8px; } .how-numbers { grid-template-columns: 1fr 1fr; }
+}

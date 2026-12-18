@@ -24,6 +24,7 @@ r.post('/', asyncHandler(async (req, res) => {
   }, { source: 'test' });
   res.status(201).json({
     conversationId: result.conversation._id,
+    messageId: result.inbound._id, // opens "How it decided"
     analysis: result.analysis,
     decision: result.decision,
     reply: result.reply,

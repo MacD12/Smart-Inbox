@@ -5,7 +5,7 @@ import { AiCall, Conversation, Message, KnowledgeGap, KnowledgeItem, Setting, Tr
 import { asyncHandler } from '../middleware/auth.js';
 import { isDemoAI } from '../config.js';
 import { answerMessage, loadReadiness } from '../services/localBrain.js';
-import { exampleFlags, groupGaps, loadSuggestions } from '../services/learning.js';
+import { exampleFlags, groupGaps, lessonReply, loadSuggestions } from '../services/learning.js';
 import { recordAiCall } from '../services/aiCalls.js';
 import { aiLimits, aiStatus } from '../services/budget.js';
 import { computeCache } from '../services/cacheStats.js';
@@ -217,7 +217,12 @@ r.post('/try', asyncHandler(async (req, res) => {
   res.json({
     analysis,
     decision,
-    how: await explainCall(call), // nothing is saved under a message id here, so the decision comes with the answer
+    // Nothing is saved under a message id here, so the decision comes with the answer.
+    how: {
+      ...(await explainCall(call)),
+      lesson: { ...lessonReply(analysis.reply), source: 'manual', messageId: null },
+      gap: analysis.knowledge_gap && analysis.gap_question ? { question: analysis.gap_question, count: 1, ids: [] } : null,
+    },
     examples: examples.map(({ example, score }) => ({ id: example._id, customerMessage: example.customerMessage, score: Math.round(Math.min(score, 1) * 100) / 100 })),
   });
 }));

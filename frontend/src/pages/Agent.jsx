@@ -7,6 +7,7 @@ import WorkloadCard from '../components/WorkloadCard.jsx';
 import CacheCard from '../components/CacheCard.jsx';
 import ReadinessCard from '../components/ReadinessCard.jsx';
 import { MissingKnowledge, SuggestedExamples } from '../components/LearnQueue.jsx';
+import DecisionPanel from '../components/DecisionPanel.jsx';
 
 const CATEGORIES = ['faq', 'lead', 'support', 'payment', 'project_update', 'complaint', 'personal', 'other'];
 const SERIES = ['auto', 'approved', 'edited', 'rejected']; // fixed order = fixed colour slot (see styles.css --s1..--s4)
@@ -15,7 +16,7 @@ const TABS = ['performance', 'improve', 'examples', 'try'];
 const pct = (x) => (x == null ? '—' : `${Math.round(x * 100)}%`);
 
 /** AI agent: track its work, review its mistakes, teach it, and try it. */
-export default function Agent({ tick, onOpen, initialTab = 'performance' }) {
+export default function Agent({ tick, onOpen, onNavigate, initialTab = 'performance' }) {
   const { t } = useI18n();
   const [tab, setTab] = useState(initialTab);
   return (
@@ -28,7 +29,7 @@ export default function Agent({ tick, onOpen, initialTab = 'performance' }) {
       {tab === 'performance' && <Performance tick={tick} goTo={setTab} />}
       {tab === 'improve' && <Improve onOpen={onOpen} />}
       {tab === 'examples' && <Examples />}
-      {tab === 'try' && <TryIt />}
+      {tab === 'try' && <TryIt onNavigate={onNavigate} />}
     </div>
   );
 }
@@ -482,20 +483,22 @@ function Flags({ flags = {} }) {
 
 // ---------------- Try it ----------------
 
-function TryIt() {
+function TryIt({ onNavigate }) {
   const { t, languageName } = useI18n();
   const [text, setText] = useState('');
   const [channel, setChannel] = useState('whatsapp');
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [how, setHow] = useState(null);
 
   async function go(e) {
     e.preventDefault();
     setBusy(true); setError(''); setResult(null);
-    try { setResult(await api('/agent/try', { method: 'POST', body: { text, channel } })); } catch (err) { setError(err.message); } finally { setBusy(false); }
+    try { setResult({ ...(await api('/agent/try', { method: 'POST', body: { text, channel } })), asked: { text, channel, count: 1, at: new Date() } }); } catch (err) { setError(err.message); } finally { setBusy(false); }
   }
   const a = result?.analysis;
+  const decision = () => ({ ...result.how, message: result.asked, reply: a.reply ? { draft: a.reply, text: a.reply } : null });
 
   return (
     <>
@@ -529,6 +532,8 @@ function TryIt() {
           </table>
           <h4>{t('sim.reply')}</h4>
           <pre dir="auto">{a.reply || '—'}</pre>
+          <button onClick={() => setHow(decision())}>{t('how.open')}</button>
+          {how && <DecisionPanel decision={how} onClose={() => setHow(null)} onNavigate={onNavigate} />}
         </div>
       )}
     </>

@@ -162,11 +162,11 @@ export default function App() {
         {!present && <AiBanner tick={aiTick} onNavigate={go} />}
         {page === 'dashboard' && <Dashboard tick={tick} onOpen={openInInbox} onOpenBrain={() => go('brain')} />}
         {page === 'brain' && <Brain tick={tick} present={present} onPresent={setPresent} onNavigate={go} />}
-        {page === 'inbox' && <Inbox tick={tick} selectedId={openConversation} onSelect={setOpenConversation} />}
+        {page === 'inbox' && <Inbox tick={tick} selectedId={openConversation} onSelect={setOpenConversation} onNavigate={go} />}
         {page === 'tasks' && <Tasks tick={tick} onOpen={openInInbox} />}
-        {page === 'knowledge' && <Knowledge initialQuery={pageOptions.query} />}
-        {page === 'agent' && <Agent tick={tick} onOpen={openInInbox} initialTab={pageOptions.tab} />}
-        {page === 'simulator' && <Simulator onOpen={openInInbox} />}
+        {page === 'knowledge' && <Knowledge initialQuery={pageOptions.query} newFact={pageOptions.title == null ? null : pageOptions} />}
+        {page === 'agent' && <Agent tick={tick} onOpen={openInInbox} onNavigate={go} initialTab={pageOptions.tab} />}
+        {page === 'simulator' && <Simulator tick={tick} onOpen={openInInbox} onNavigate={go} />}
         {page === 'channels' && <Connections tick={`${tick}-${channelTick}`} />}
         {page === 'settings' && <Settings />}
       </main>

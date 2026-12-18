@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api.js';
 import { useI18n } from '../i18n/context.js';
+import DecisionPanel from '../components/DecisionPanel.jsx';
 
 const SAMPLES = [
   { labelKey: 'sample.faq', channel: 'whatsapp', name: 'Nimal', phone: '94771234567', text: 'Hi, what are your opening hours?' },
@@ -13,12 +14,13 @@ const SAMPLES = [
   { labelKey: 'sample.german', channel: 'email', name: 'Jonas Weber', email: 'jonas@example.de', subject: 'Anfrage Website', text: 'Guten Tag, ich hätte gerne ein Angebot für eine neue Website. Was kostet das bitte?' },
 ];
 
-export default function Simulator({ onOpen }) {
+export default function Simulator({ tick, onOpen, onNavigate }) {
   const { t, languageName } = useI18n();
   const [form, setForm] = useState(SAMPLES[0]);
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [how, setHow] = useState(false);
 
   async function send(e) {
     e.preventDefault(); setBusy(true); setError(''); setResult(null);
@@ -70,7 +72,11 @@ export default function Simulator({ onOpen }) {
               </tbody>
             </table>
             {a.reply && <><h4>{t('sim.reply')}</h4><pre dir="auto">{a.reply}</pre></>}
-            <button onClick={() => onOpen(result.conversationId)}>{t('sim.open')}</button>
+            <div className="actions">
+              <button onClick={() => setHow(true)}>{t('how.open')}</button>
+              <button onClick={() => onOpen(result.conversationId)}>{t('sim.open')}</button>
+            </div>
+            {how && <DecisionPanel messageId={result.messageId} tick={tick} onClose={() => setHow(false)} onNavigate={onNavigate} />}
           </div>
         )}
       </div>

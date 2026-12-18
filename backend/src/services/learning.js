@@ -54,6 +54,14 @@ export function generalizeReply(reply) {
 }
 export const namesAPerson = (reply) => generalizeReply(reply) !== String(reply ?? '').trim();
 
+/** A reply as a lesson. nameLeft: the customer's name is still somewhere in it, so a person must take it out. */
+export function lessonReply(sent, name) {
+  const reply = generalizeReply(sent);
+  const parts = String(name ?? '').toLowerCase().split(/\s+/).filter((w) => w.length > 2);
+  const said = new Set(reply.toLowerCase().split(/[^\p{L}\p{M}]+/u));
+  return { reply, nameLeft: parts.some((w) => said.has(w)) };
+}
+
 // ---- Suggested examples ----
 
 const COVERED = 0.85; // an example this close already teaches the answer
@@ -68,10 +76,7 @@ export function suggestExamples(drafts, examples = []) {
   const open = drafts.filter((d) => d.question.trim() && d.reply.trim() && !known(d));
   return groupSimilar(open, (d) => d.question, { same: (a, b) => a.channel === b.channel && a.language === b.language }).map((group) => {
     const [{ question, reply: sent, channel, category, language, conversationId, name, at }] = group;
-    const reply = generalizeReply(sent);
-    const parts = String(name ?? '').toLowerCase().split(/\s+/).filter((w) => w.length > 2);
-    const said = new Set(reply.toLowerCase().split(/[^\p{L}\p{M}]+/u));
-    return { messageIds: group.map((d) => d.messageId), count: group.length, question, reply, channel, category, language, conversationId, at, nameLeft: parts.some((w) => said.has(w)) };
+    return { messageIds: group.map((d) => d.messageId), count: group.length, question, ...lessonReply(sent, name), channel, category, language, conversationId, at };
   }).sort((a, b) => b.count - a.count || new Date(b.at) - new Date(a.at));
 }
 

@@ -7,11 +7,13 @@ const LIVE = 'website-prices'; // knowledge item rebuilt from the booking system
 
 const priceText = (item) => (item.rate > 0 ? `$${Number.isInteger(item.rate) ? item.rate : item.rate.toFixed(2)}${item.unit ? ` ${item.unit}` : ''}` : null);
 
-export default function Knowledge({ initialQuery = '' }) {
+/** newFact: { title, gapIds } when a decision asked for a missing fact. Saving it also closes those questions. */
+export default function Knowledge({ initialQuery = '', newFact = null }) {
   const { t } = useI18n();
   const [items, setItems] = useState([]);
   const [prices, setPrices] = useState(null);
-  const [form, setForm] = useState(EMPTY);
+  const [form, setForm] = useState({ ...EMPTY, title: newFact?.title ?? '' });
+  const [gapIds, setGapIds] = useState(newFact?.gapIds ?? []);
   const [editing, setEditing] = useState(null); // { id, live }
   const [error, setError] = useState('');
   const contentRef = useRef(null);
@@ -27,7 +29,7 @@ export default function Knowledge({ initialQuery = '' }) {
 
   const load = () => api('/knowledge').then(setItems).catch((e) => setError(e.message));
   const loadPrices = () => api('/knowledge/prices').then(setPrices).catch(() => setPrices(null));
-  useEffect(() => { load(); loadPrices(); }, []);
+  useEffect(() => { load(); loadPrices(); if (newFact) contentRef.current?.focus(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function save(e) {
     e.preventDefault(); setError('');
@@ -35,9 +37,11 @@ export default function Knowledge({ initialQuery = '' }) {
     try {
       await api(editing ? `/knowledge/${editing.id}` : '/knowledge', { method: editing ? 'PUT' : 'POST', body });
       setForm(EMPTY); setEditing(null); load();
+      if (!editing && gapIds.length) { await api('/agent/gaps/close', { method: 'POST', body: { ids: gapIds, status: 'added' } }); setGapIds([]); }
     } catch (err) { setError(err.message); }
   }
   function edit(item) {
+    setGapIds([]); // the new fact was given up
     setEditing({ id: item._id, live: item.source === LIVE });
     setForm({ title: item.title, content: item.content, tags: (item.tags || []).join(', '), active: item.active, section: item.section || '', handoff: Boolean(item.handoff) });
   }
@@ -62,6 +66,7 @@ export default function Knowledge({ initialQuery = '' }) {
       <div className="grid2">
         <form className="card" onSubmit={save}>
           <h3>{editing ? t('kb.editItem') : t('kb.addItem')}</h3>
+          {!editing && gapIds.length > 0 && <p className="live-note small">{t('kb.fromGap')}</p>}
           {editing?.live && <p className="live-note small">{t('kb.live.editNote')}</p>}
           <label>{t('kb.fieldTitle')}<input dir="auto" value={form.title} disabled={editing?.live} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder={t('kb.titlePlaceholder')} /></label>
           <label>{t('kb.fieldContent')}<textarea ref={contentRef} dir="auto" rows={editing?.live ? 10 : 6} value={form.content} disabled={editing?.live} onChange={(e) => setForm({ ...form, content: e.target.value })} placeholder={t('kb.contentPlaceholder')} /></label>

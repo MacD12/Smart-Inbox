@@ -8,12 +8,12 @@ process.env.NODE_ENV = 'test';
 const { config } = await import('../src/config.js');
 const { OFFLINE_LANGUAGES, contentSimilarity, detectLanguage, findKnowledge, hasNegativeWords, keywordCategory, offlineAnalyze, setClaudeClient } = await import('../src/services/ai.js');
 const { allPassed, answerMessage, mayAnswer, rowKey, sourcesOf, whyLocal } = await import('../src/services/localBrain.js');
-const { namesAPerson, sameDetails } = await import('../src/services/learning.js');
+const { lessonReply, namesAPerson, sameDetails } = await import('../src/services/learning.js');
 const { buildQuote } = await import('../src/services/quote.js');
 const { STAGES, buildTrace } = await import('../src/services/decision.js');
 const { decide } = await import('../src/services/rules.js');
 const { similarity } = await import('../src/services/training.js');
-const { AiCall, Contact, Conversation, KnowledgeItem, Message, Setting, TrainingExample } = await import('../src/models/index.js');
+const { AiCall, Contact, Conversation, KnowledgeGap, KnowledgeItem, Message, Setting, TrainingExample } = await import('../src/models/index.js');
 
 const knowledge = [
   { _id: 'k1', title: 'Is there Wi-Fi?', tags: ['wifi'], content: 'Yes, there is free Wi-Fi in every room and in the garden.' },
@@ -266,6 +266,12 @@ test('a record that cannot be made does not stop the message', () => {
 
 // ---- The whole way, against its own throw-away database ----
 const uri = process.env.MONGODB_URI_TEST?.replace(/(\/[^/?]+)(\?|$)/, '$1-decision$2');
+test('a reply as a lesson greets nobody by name, and warns when the name is still in it', () => {
+  assert.deepEqual(lessonReply('Dear Anna,\n\nYes, it is.', 'Anna Berg'), { reply: 'Dear Guest,\n\nYes, it is.', nameLeft: false });
+  assert.deepEqual(lessonReply('Dear Anna,\n\nYour room is booked, Anna.', 'Anna Berg'), { reply: 'Dear Guest,\n\nYour room is booked, Anna.', nameLeft: true });
+  assert.deepEqual(lessonReply(undefined), { reply: '', nameLeft: false });
+});
+
 describe('with a database', { skip: !uri && 'set MONGODB_URI_TEST to run' }, () => {
   let server; let base; let processInbound; let flush; let stopDebounce;
   const api = async (path, { method = 'GET', body, token = 'test-token' } = {}) => {
@@ -284,7 +290,7 @@ describe('with a database', { skip: !uri && 'set MONGODB_URI_TEST to run' }, () 
     base = `http://127.0.0.1:${server.address().port}/api`;
   });
   beforeEach(async () => {
-    await Promise.all([AiCall, Contact, Conversation, KnowledgeItem, Message, Setting, TrainingExample].map((m) => m.deleteMany()));
+    await Promise.all([AiCall, Contact, Conversation, KnowledgeGap, KnowledgeItem, Message, Setting, TrainingExample].map((m) => m.deleteMany()));
     await Setting.create({ key: 'global', awayEnabled: false, channelModes: { email: 'draft', whatsapp: 'draft' } });
     await KnowledgeItem.create(knowledge.map(({ _id, ...k }) => k));
     await TrainingExample.create({ customerMessage: PARKING, idealReply: example.idealReply, category: 'faq' });
@@ -322,7 +328,7 @@ describe('with a database', { skip: !uri && 'set MONGODB_URI_TEST to run' }, () 
 
     await api(`/conversations/${d.message.conversationId}/messages/${reply._id}/approve`, { method: 'POST', body: { body: 'Dear Anna, yes to both.' } });
     const sent = (await decision(inbound._id)).reply;
-    assert.deepEqual([sent.text, sent.status, sent.edited], ['Dear Anna, yes to both.', 'sent', true]);
+    assert.deepEqual([sent.text, sent.status, sent.edited, sent.draft], ['Dear Anna, yes to both.', 'sent', true, good.reply], 'what Claude wrote stays visible');
   });
 
   test('the closest lesson and a fact a person confirms have their titles; deleted ones have none', async () => {
@@ -344,6 +350,48 @@ describe('with a database', { skip: !uri && 'set MONGODB_URI_TEST to run' }, () 
     };
     assert.deepEqual(await missing({ language: 'si', reply: 'ආයුබෝවන්,\n\nඔව්, නොමිලේ ලබා ගත හැක.' }, 'c@example.com'), [[], 'language']);
     assert.deepEqual(await missing({ reply: 'Thank you, a colleague will write to you soon.' }, 'd@example.com'), [[], 'no_match']);
+  });
+
+  test('the lesson starts with the reply the customer got, without the name', async () => {
+    const { inbound, reply, conversation } = await mail('Is there wifi?');
+    const url = `/conversations/${conversation._id}`;
+    const lesson = async (id = inbound._id) => { const { reply: text, source, messageId } = (await decision(id)).lesson; return [text, source, messageId]; };
+    assert.deepEqual(await lesson(), [lessonReply(good.reply).reply, 'manual', null], 'a draft: nobody approved it yet');
+    await api(`${url}/messages/${reply._id}/approve`, { method: 'POST', body: { body: 'Dear Anna, yes, free Wi-Fi.' } });
+    assert.deepEqual(await lesson(), ['Dear Guest, yes, free Wi-Fi.', 'edited', String(reply._id)]);
+
+    const second = await mail('Is there wifi in the garden?');
+    await api(`${url}/messages/${second.reply._id}/reject`, { method: 'POST' });
+    assert.deepEqual(await lesson(second.inbound._id), ['', 'rejected', String(second.reply._id)], 'a rejected draft is no lesson');
+    await api(`${url}/reply`, { method: 'POST', body: { body: 'Hello Anna, yes, there too.' } });
+    assert.deepEqual(await lesson(second.inbound._id), ['Hello, yes, there too.', 'rejected', String(second.reply._id)], 'the reply of the person');
+
+    const third = await mail('Is there wifi on the roof?');
+    await api(`${url}/messages/${third.reply._id}/reject`, { method: 'POST' });
+    await mail('And on the beach?');
+    await api(`${url}/reply`, { method: 'POST', body: { body: 'No, only here.' } });
+    assert.equal((await lesson(third.inbound._id))[0], '', 'that reply answers the newer message');
+  });
+
+  test('the missing fact comes with every open record of the same question', async () => {
+    const ask = async (question, email) => {
+      answers = { [HAIKU]: { knowledge_gap: true, gap_question: question } };
+      return (await mail('Do you have a gym?', email)).inbound;
+    };
+    const first = await ask('Is there a gym at the villa?', 'g1@example.com');
+    await ask('Is there a gym at the villa?', 'g2@example.com');
+    const other = await ask('Which languages do the surf teachers speak?', 'g3@example.com');
+    const { gap } = await decision(first._id);
+    assert.deepEqual([gap.question, gap.count, gap.ids.length], ['Is there a gym at the villa?', 2, 2]);
+    assert.equal((await api('/agent/gaps/close', { method: 'POST', body: { ids: gap.ids, status: 'added' } })).body.closed, 2);
+    assert.equal((await decision(first._id)).gap, null);
+    assert.equal((await decision(other._id)).gap.count, 1);
+  });
+
+  test('the Simulator gives the id that opens its decision', async () => {
+    const { body } = await api('/simulate', { method: 'POST', body: { channel: 'whatsapp', phone: '94770000009', name: 'Nimal', text: 'Is there wifi?' } });
+    const d = await decision(body.messageId);
+    assert.deepEqual([d.message.text, d.call.source, d.reply.id], ['Is there wifi?', 'test', body.reply._id]);
   });
 
   test('WhatsApp messages that were answered together open the same decision', async () => {
@@ -385,6 +433,7 @@ describe('with a database', { skip: !uri && 'set MONGODB_URI_TEST to run' }, () 
   test('Try it gives the decision with its answer, and saves no text', async () => {
     const { body } = await api('/agent/try', { method: 'POST', body: { text: PARKING, channel: 'whatsapp' } });
     assert.deepEqual([body.how.tracked, body.how.own.example.title, body.how.steps[2].detail.code, body.how.call.source], [true, PARKING, 'try', 'try']);
+    assert.deepEqual([body.how.lesson.reply, body.how.lesson.messageId, body.how.gap], [lessonReply(body.analysis.reply).reply, null, null]);
     onlyCodes(await AiCall.findOne().lean());
   });
 });

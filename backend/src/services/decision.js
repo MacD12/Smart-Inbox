@@ -1,5 +1,6 @@
 import { config } from '../config.js';
-import { AiCall, KnowledgeItem, Message, TrainingExample } from '../models/index.js';
+import { AiCall, KnowledgeGap, KnowledgeItem, Message, TrainingExample } from '../models/index.js';
+import { groupGaps, lessonReply } from './learning.js';
 import { sourcesOf } from './localBrain.js';
 import { reasonCode } from './training.js';
 
@@ -122,6 +123,30 @@ export async function explainCall(call) {
   };
 }
 
+/** The question Claude had no fact for, with every open record of the same question: one new fact closes them all. */
+async function openGap(ids) {
+  const gap = await KnowledgeGap.findOne({ message: { $in: ids }, status: 'open' }).lean();
+  if (!gap) return null;
+  const all = await KnowledgeGap.find({ status: 'open' }).sort({ createdAt: -1 }).lean();
+  const { count, ids: same } = groupGaps(all).find((g) => g.ids.some((id) => id.equals(gap._id)));
+  return { question: gap.question, count, ids: same };
+}
+
+/** What "Save as lesson" starts with: the reply the customer got, or will get. A person checks it before it is saved. */
+async function lessonOf({ last, reply, name }) {
+  let text = reply?.body;
+  if (!reply || reply.status === 'rejected') {
+    // The agent's reply was not used. Did a person answer before the customer wrote again?
+    const next = await Message.findOne({
+      conversation: last.conversation, createdAt: { $gt: last.createdAt },
+      $or: [{ direction: 'inbound' }, { direction: 'outbound', status: 'sent', sentBy: 'human' }],
+    }).sort({ createdAt: 1 }).lean();
+    text = next?.direction === 'outbound' ? next.body : '';
+  }
+  const source = reply?.status === 'rejected' ? 'rejected' : reply?.status !== 'sent' ? 'manual' : reply.ai?.originalDraft ? 'edited' : 'approved';
+  return { ...lessonReply(text, name), source, messageId: reply && reply.status !== 'draft' ? reply._id : null };
+}
+
 /** The decision about a message, by the id of the customer's message or of our reply to it. null = no such message. */
 export async function loadDecision(messageId) {
   let message = await Message.findById(messageId).lean();
@@ -137,12 +162,14 @@ export async function loadDecision(messageId) {
     Message.findById(message._id).select('conversation').populate({ path: 'conversation', select: 'channel contact', populate: { path: 'contact', select: 'name email phone' } }).lean(),
   ]);
   const contact = conversation?.contact;
+  const [gap, lesson] = await Promise.all([openGap(ids), lessonOf({ last: messages.at(-1), reply, name: contact?.name })]);
   return {
     message: {
       id: message._id, conversationId: message.conversation, text: messages.map((m) => m.body).join('\n'), count: messages.length, at: message.createdAt,
       channel: conversation?.channel, from: contact?.name || contact?.email || contact?.phone || null, waiting: Boolean(message.pendingUntil),
     },
-    reply: reply && { id: reply._id, text: reply.body, status: reply.status, sentBy: reply.sentBy, edited: Boolean(reply.ai?.originalDraft), at: reply.createdAt },
+    reply: reply && { id: reply._id, text: reply.body, status: reply.status, sentBy: reply.sentBy, edited: Boolean(reply.ai?.originalDraft), draft: reply.ai?.originalDraft || reply.body, at: reply.createdAt },
+    gap, lesson,
     ...(call ? await explainCall(call) : { tracked: false, call: null, steps: [], own: null, used: [], usedMissing: null, shadow: null }),
   };
 }

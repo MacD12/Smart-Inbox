@@ -205,6 +205,8 @@ auto-send rules as Claude's. `off`: only Claude. The rules are in `backend/src/s
 it went, the own brain's whole checklist, and which facts and lessons the reply looks built on. It holds ids, numbers and
 short codes, never message text; `GET /api/agent/decision/:messageId` looks the texts up. Which facts Claude used is a guess
 from shared words, so it can be empty for a reply in another language than the knowledge base.
+**How it decided** (on every message in the Inbox, and on the result of Test a message and Try it) shows this record, says what
+would let the own brain answer alone, and teaches it: Save as lesson, Add missing fact. Only the Inbox can send from there.
 
 ### 2. Gmail and 3. WhatsApp
 
