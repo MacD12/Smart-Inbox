@@ -30,10 +30,10 @@ export default function Settings() {
   async function save() {
     setError('');
     try {
-      const { killSwitch, channelModes, autoSendCategories, confidenceThreshold, businessHours, awayEnabled, awayMessage, maxAutoRepliesPerContactPerHour, tone, emailBranding } = s;
+      const { killSwitch, channelModes, autoSendCategories, confidenceThreshold, businessHours, awayEnabled, awayMessage, maxAutoRepliesPerContactPerHour, whatsappDebounceSeconds, tone, emailBranding } = s;
       const updated = await api('/settings', {
         method: 'PUT',
-        body: { killSwitch, channelModes, autoSendCategories, confidenceThreshold, businessHours, awayEnabled: awayEnabled !== false, awayMessage, awayMessages, defaultLanguage, maxAutoRepliesPerContactPerHour, tone, emailBranding },
+        body: { killSwitch, channelModes, autoSendCategories, confidenceThreshold, businessHours, awayEnabled: awayEnabled !== false, awayMessage, awayMessages, defaultLanguage, maxAutoRepliesPerContactPerHour, whatsappDebounceSeconds, tone, emailBranding },
       });
       setS({ ...s, awayMessages: updated.awayMessages || {} }); // server drops empty translations
       setSaved(t('settings.saved'));
@@ -87,6 +87,10 @@ export default function Settings() {
         <label>{t('settings.maxPerHour')}
           <input type="number" min="1" max="50" value={s.maxAutoRepliesPerContactPerHour} onChange={(e) => set({ maxAutoRepliesPerContactPerHour: Number(e.target.value) })} />
         </label>
+        <label>{t('settings.debounce')}
+          <input type="number" min="0" max="120" value={s.whatsappDebounceSeconds} onChange={(e) => set({ whatsappDebounceSeconds: Number(e.target.value) })} />
+        </label>
+        <p className="muted small">{t('settings.debounce.help')}</p>
       </div>
 
       <div className="card">

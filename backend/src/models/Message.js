@@ -23,6 +23,10 @@ const messageSchema = new mongoose.Schema(
       examples: [{ type: mongoose.Schema.Types.ObjectId, ref: 'TrainingExample' }], // training examples given to the AI
     },
     error: String,
+    // Inbound WhatsApp messages waiting to be analysed together (services/debounce.js)
+    pendingUntil: { type: Date, index: true, sparse: true }, // end of the quiet period; removed once they are answered
+    tries: Number, // how often an answer was started, so a broken message cannot cost AI calls forever
+    needsHuman: String, // why a person must look at this message (a photo, a voice note...)
   },
   { timestamps: true },
 );

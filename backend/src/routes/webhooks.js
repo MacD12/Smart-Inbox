@@ -2,7 +2,7 @@ import { Router } from 'express';
 import express from 'express';
 import { config } from '../config.js';
 import { verifySignature, parseWebhook, parseStatuses, whatsappState } from '../channels/whatsapp.js';
-import { processInbound, applyDeliveryStatus } from '../services/pipeline.js';
+import { receiveInbound, continueInbound, applyDeliveryStatus } from '../services/pipeline.js';
 import { bus } from '../services/events.js';
 
 const r = Router();
@@ -18,8 +18,9 @@ r.get('/whatsapp', (req, res) => {
   res.sendStatus(403);
 });
 
-// Incoming messages and delivery statuses. Answer 200 fast, then process (Meta retries slow or failed calls).
-r.post('/whatsapp', express.raw({ type: '*/*', limit: '2mb' }), (req, res) => {
+// Incoming messages and delivery statuses. Save them (fast), answer 200, then do the slow AI work. When saving
+// fails we answer 500, and Meta sends the same call again later: no message is lost, and none is saved twice.
+r.post('/whatsapp', express.raw({ type: '*/*', limit: '2mb' }), async (req, res) => {
   if (!verifySignature(req.body, req.get('x-hub-signature-256'))) {
     console.warn('[whatsapp] webhook rejected: bad signature (check WHATSAPP_APP_SECRET)');
     whatsappState.lastError = 'A webhook call was rejected because its signature did not match WHATSAPP_APP_SECRET.';
@@ -27,21 +28,31 @@ r.post('/whatsapp', express.raw({ type: '*/*', limit: '2mb' }), (req, res) => {
   }
   let payload;
   try { payload = JSON.parse(req.body.toString('utf8')); } catch { return res.sendStatus(400); }
-  res.sendStatus(200);
 
   whatsappState.lastWebhookAt = new Date();
   const statuses = parseStatuses(payload);
   const messages = parseWebhook(payload);
-  // One at a time, in order: two quick messages from a new customer must not create two conversations.
-  (async () => {
-    for (const s of statuses) { whatsappState.statusUpdates += 1; await applyDeliveryStatus(s); }
-    for (const msg of messages) { whatsappState.received += 1; await processInbound(msg); }
-  })()
-    .catch((err) => {
-      whatsappState.lastError = `Processing failed: ${err.message}`;
-      console.error('[whatsapp] processing failed:', err);
-    })
-    .finally(() => bus.emit('channels.updated', {}));
+  const failed = (err) => {
+    whatsappState.lastError = `Processing failed: ${err.message}`;
+    console.error('[whatsapp] processing failed:', err);
+  };
+  const received = [];
+  let saved = true;
+  try {
+    for (const s of statuses) { await applyDeliveryStatus(s); whatsappState.statusUpdates += 1; }
+    for (const msg of messages) {
+      const one = await receiveInbound(msg);
+      if (one) { received.push(one); whatsappState.received += 1; }
+    }
+  } catch (err) {
+    saved = false;
+    failed(err);
+  }
+  res.sendStatus(saved ? 200 : 500);
+
+  // One at a time, in order. What was saved is answered even when a later message failed: Meta's retry skips it.
+  for (const one of received) await continueInbound(one).catch(failed);
+  bus.emit('channels.updated', {});
 });
 
 export default r;

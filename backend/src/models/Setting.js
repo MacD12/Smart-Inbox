@@ -50,6 +50,8 @@ const settingSchema = new mongoose.Schema(
     // Language the AI replies in when it cannot tell the customer's language (ISO 639-1 code).
     defaultLanguage: { type: String, default: 'en' },
     maxAutoRepliesPerContactPerHour: { type: Number, default: 3 },
+    // WhatsApp: wait this long after the customer's last message, then answer all of them together (0 = do not wait).
+    whatsappDebounceSeconds: { type: Number, default: 20, min: 0, max: 120 },
     tone: { type: String, default: 'Friendly, short and professional. Use the customer\'s language.' },
   },
   { timestamps: true },

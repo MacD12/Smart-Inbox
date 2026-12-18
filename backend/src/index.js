@@ -5,6 +5,7 @@ import { loadGmailCredentials, gmailActive, gmailConfigured, gmailState } from '
 import { whatsappActive } from './channels/whatsapp.js';
 import { startEmailPoller } from './services/poller.js';
 import { startPriceSync } from './services/priceSync.js';
+import { startDebounce } from './services/debounce.js';
 import { emailProvider, emailActive } from './channels/email.js';
 import { imapConfigured } from './channels/imap.js';
 
@@ -37,6 +38,7 @@ async function main() {
 
   startEmailPoller();
   startPriceSync();
+  startDebounce();
 }
 
 main().catch((err) => {

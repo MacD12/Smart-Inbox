@@ -210,6 +210,8 @@ export default {
   'settings.neverAuto': 'Complaints, payments and personal messages are never auto-sent.',
   'settings.minConfidence': 'Minimum AI confidence:',
   'settings.maxPerHour': 'Max auto-replies per contact per hour (loop protection)',
+  'settings.debounce': 'WhatsApp: wait for more messages (seconds)',
+  'settings.debounce.help': 'When a customer sends several short messages, the agent waits until they stop writing and answers them all in one reply. 0 = answer each message straight away.',
   'settings.hours.title': 'Business hours and away message',
   'settings.timezone': 'Timezone',
   'settings.opens': 'Opens',

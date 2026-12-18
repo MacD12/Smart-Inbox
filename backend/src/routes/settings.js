@@ -44,6 +44,7 @@ const body = z.object({
     .transform((m) => Object.fromEntries(Object.entries(m).filter(([, v]) => v.trim()))), // drop empty translations
   defaultLanguage: z.string().regex(/^[a-z]{2,3}(-[a-z0-9]{2,8})?$/),
   maxAutoRepliesPerContactPerHour: z.number().int().min(1).max(50),
+  whatsappDebounceSeconds: z.number().int().min(0).max(120),
   tone: z.string().max(500),
 }).partial();
 

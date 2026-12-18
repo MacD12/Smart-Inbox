@@ -44,7 +44,7 @@ async function main() {
   settings.businessHours = { timezone: 'Asia/Colombo', start: '00:00', end: '23:59', days: [0, 1, 2, 3, 4, 5, 6] };
   await settings.save();
   for (const msg of DEMO) {
-    const r = await processInbound(msg);
+    const r = await processInbound(msg, { source: 'test' }); // answered at once, no WhatsApp quiet period
     console.log(`- ${msg.channel.padEnd(8)} ${r.analysis.category.padEnd(14)} -> ${r.decision.action.padEnd(9)} ${r.decision.reason}`);
   }
   await mongoose.disconnect();

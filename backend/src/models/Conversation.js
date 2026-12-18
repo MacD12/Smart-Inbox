@@ -17,6 +17,7 @@ const conversationSchema = new mongoose.Schema(
     lastMessageAt: { type: Date, default: Date.now, index: true },
     lastInboundAt: Date, // used for the WhatsApp 24-hour customer service window
     unread: { type: Boolean, default: true },
+    answeringUntil: Date, // lock while waiting WhatsApp messages are being answered (services/debounce.js)
   },
   { timestamps: true },
 );

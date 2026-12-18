@@ -53,6 +53,7 @@ export const config = {
   mongoUri: process.env.MONGODB_URI || 'mongodb://localhost:27017/smart-inbox',
   adminToken: process.env.ADMIN_TOKEN || 'change-me',
   testRun,
+  debounceInTests: false, // a test sets this to true to try the WhatsApp quiet period (services/debounce.js)
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
   // Public HTTPS address of this server (ngrok / cloudflared / your domain). Used to show the webhook URL.
   publicUrl: (process.env.PUBLIC_URL || '').trim().replace(/\/+$/, ''),
