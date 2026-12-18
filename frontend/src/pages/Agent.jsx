@@ -4,6 +4,8 @@ import { useI18n } from '../i18n/context.js';
 import { contactLabel, niceMax, tipPosition } from '../format.js';
 import { ChannelPill, CategoryPill } from '../components/Pills.jsx';
 import CacheCard from '../components/CacheCard.jsx';
+import ReadinessCard from '../components/ReadinessCard.jsx';
+import { MissingKnowledge, SuggestedExamples } from '../components/LearnQueue.jsx';
 
 const CATEGORIES = ['faq', 'lead', 'support', 'payment', 'project_update', 'complaint', 'personal', 'other'];
 const SERIES = ['auto', 'approved', 'edited', 'rejected']; // fixed order = fixed colour slot (see styles.css --s1..--s4)
@@ -70,6 +72,7 @@ function Performance({ tick, goTo }) {
       </div>
 
       <CacheCard days={days} tick={tick} />
+      <ReadinessCard tick={tick} />
 
       <div className="grid2">
         <div className="card">
@@ -275,13 +278,14 @@ function Rate({ value, n }) {
 
 // ---------------- Improve ----------------
 
-const REVIEW_TYPES = ['edited', 'rejected', 'lowconf'];
+const REVIEW_TYPES = ['edited', 'rejected', 'lowconf', 'suggested', 'gaps'];
 
 function Improve({ onOpen }) {
   const { t } = useI18n();
   const [type, setType] = useState('edited');
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  // The last two tabs load their own list; the counts of all tabs come from here.
   const load = () => api(`/agent/review?type=${type}`).then(setData).catch((e) => setError(e.message));
   useEffect(() => { setData(null); load(); }, [type]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -304,6 +308,8 @@ function Improve({ onOpen }) {
       <p className="muted small">{t(`agent.review.${type}.help`)}</p>
       {error && <p className="error">{error}</p>}
       {!data ? <p className="muted">{t('common.loading')}</p>
+        : type === 'suggested' ? <SuggestedExamples onOpen={onOpen} onDone={done} />
+        : type === 'gaps' ? <MissingKnowledge onOpen={onOpen} onDone={done} />
         : data.items.length === 0 ? <p className="muted card">{t('agent.review.empty')}</p>
           : data.items.map((item) => <ReviewItem key={item.messageId} item={item} type={type} onDone={done} onOpen={onOpen} />)}
     </>
@@ -438,6 +444,7 @@ function Examples() {
                   <div className="quote" dir="auto"><b>{ex.customerMessage}</b></div>
                   <div className="quote reply" dir="auto">{ex.preview ?? ex.idealReply}</div>
                   {ex.preview && <p className="muted small">{t('agent.examples.livePrices')}</p>}
+                  <Flags flags={ex.flags} />
                   <div className="row">
                     <span className="pills muted small">
                       {ex.category && <CategoryPill category={ex.category} />}
@@ -457,6 +464,18 @@ function Examples() {
           ))}
     </>
   );
+}
+
+/** What to check on this example: a near-duplicate, not used for a month, or a price that is not in the live list. */
+function Flags({ flags = {} }) {
+  const { t } = useI18n();
+  const notes = [
+    flags.duplicateOf && t('agent.flag.duplicate', { text: flags.duplicateOf.slice(0, 100) }),
+    flags.unused && t('agent.flag.unused'),
+    ...(flags.prices ?? []).map((p) => (p.item ? t('agent.flag.priceOf', p) : t('agent.flag.price', { said: p.said }))),
+  ].filter(Boolean);
+  if (!notes.length) return null;
+  return <ul className="flags">{notes.map((n) => <li key={n} dir="auto">{n}</li>)}</ul>;
 }
 
 // ---------------- Try it ----------------
@@ -498,6 +517,8 @@ function TryIt() {
               <tr><td>{t('sim.language')}</td><td>{languageName(a.language)}</td></tr>
               <tr><td>{t('agent.try.confidence')}</td><td>{pct(a.confidence)}</td></tr>
               <tr><td>{t('sim.decision')}</td><td className={`dec-${result.decision.action}`}><b>{t(`decision.${result.decision.action}`)}</b> · {result.decision.reason}</td></tr>
+              {a.gap_question && <tr><td>{t('agent.review.gaps')}</td><td dir="auto">{a.gap_question}</td></tr>}
+              {a.call.shadow && <tr><td>{t('ready.title')}</td><td>{t(a.call.shadow.agreed ? 'ready.try.agreed' : !a.call.shadow.sameCategory ? 'ready.try.category' : 'ready.try.source', { category: t(`category.${a.call.shadow.category}`) })}</td></tr>}
               <tr><td>{t('agent.try.examples')}</td><td>
                 {result.examples.length === 0 ? <span className="muted">{t('agent.none')}</span>
                   : <ul className="plain">{result.examples.map((x) => <li key={x.id}>{pct(x.score)} · <span dir="auto">{x.customerMessage}</span></li>)}</ul>}

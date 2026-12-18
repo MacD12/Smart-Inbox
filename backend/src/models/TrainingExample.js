@@ -3,7 +3,7 @@ import { CATEGORIES } from './Conversation.js';
 
 /**
  * A "teach the agent" example: a customer message and the reply the team wants for it.
- * Created from edited / rejected drafts (Agent → Improve) or written by hand.
+ * Created from approved / edited / rejected drafts (Agent → Improve) or written by hand.
  * The most similar examples are shown to Claude with every new message; the offline brain
  * reuses an example's reply when a new message is very similar.
  */
@@ -15,7 +15,7 @@ const trainingExampleSchema = new mongoose.Schema(
     language: { type: String, default: '' },
     channel: { type: String, enum: ['any', 'email', 'whatsapp'], default: 'any' },
     active: { type: Boolean, default: true },
-    source: { type: String, enum: ['manual', 'edited', 'rejected', 'lowconf'], default: 'manual' },
+    source: { type: String, enum: ['manual', 'edited', 'rejected', 'lowconf', 'approved'], default: 'manual' },
     message: { type: mongoose.Schema.Types.ObjectId, ref: 'Message' }, // the draft it was learned from
     uses: { type: Number, default: 0 }, // how often it was picked for a new message
     lastUsedAt: Date,

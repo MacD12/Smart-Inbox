@@ -17,7 +17,7 @@ import { accountStop, claudeFailure, claudeSuccess, noLimits, patientFetch, rese
 export const ANALYSIS_SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['category', 'urgency', 'sentiment', 'language', 'confidence', 'needs_human', 'reason', 'reply', 'task_title'],
+  required: ['category', 'urgency', 'sentiment', 'language', 'confidence', 'needs_human', 'reason', 'reply', 'task_title', 'knowledge_gap', 'gap_question'],
   properties: {
     category: { type: 'string', enum: CATEGORIES },
     urgency: { type: 'string', enum: ['low', 'normal', 'high'] },
@@ -31,6 +31,8 @@ export const ANALYSIS_SCHEMA = {
     reason: { type: 'string', description: 'why, in one short sentence of at most 15 words' },
     reply: { type: 'string', description: 'the reply to send, in the customer\'s language and the business tone' },
     task_title: { type: ['string', 'null'], description: 'if the customer asks for work to be done, a short task title starting with a verb; otherwise null' },
+    knowledge_gap: { type: 'boolean', description: 'true if the customer asked something the knowledge base does not answer' },
+    gap_question: { type: ['string', 'null'], description: 'if knowledge_gap: the missing fact as one short, general English question without personal details; otherwise null' },
   },
 };
 
@@ -110,6 +112,7 @@ Rules:
 - Email replies: professional and warm. Start with "Dear <first name>," (or "Dear Guest," when the name is unknown) on its own line, written the way that language greets people in a letter (not in English when the reply is in another language). In the first reply thank them for contacting ${businessName}; in a conversation that is already going, skip that. Then answer in short paragraphs separated by blank lines. When you list packages, prices or options, lay them out so the email shows them as cards: a section heading in CAPITALS on its own line, then one item per line as "- NAME: price" (for example "- SURF RELAX: $55 per night"), with the item's description and its features (separated by " · ") on the following lines, indented by two spaces. Do NOT add a sign-off, signature, name or contact details at the end: the branded email signature is added automatically.
 - Complaints, angry customers and anything sensitive: needs_human=true.
 - Spam: category "spam", reply "".
+- If the customer asks something the knowledge base does not answer, set knowledge_gap=true and write the missing fact in gap_question as one short, general question in English ("Do you have a swimming pool?"), without names, dates or other personal details. Otherwise, also for spam and for items marked "[a team member confirms]", knowledge_gap=false and gap_question=null.
 
 Knowledge base:
 ${kb}`;
@@ -148,7 +151,10 @@ function buildExamplesPrompt(examples) {
  */
 export async function analyzeMessage({ channel, contact, history = [], text, settings, knowledge, examples = [], prices = [], businessName = config.businessName, now = new Date(), limits = noLimits }) {
   const defaultLanguage = settings?.defaultLanguage || 'en';
-  const offline = () => ({ ...offlineAnalyze({ channel, contact, text, knowledge, examples, prices, businessName, defaultLanguage, now }), model: 'offline-rules' });
+  const offline = () => {
+    const { source, ...a } = offlineAnalyze({ channel, contact, text, knowledge, examples, prices, businessName, defaultLanguage, now });
+    return { ...a, model: 'offline-rules' };
+  };
   if (isDemoAI()) {
     const started = performance.now();
     const a = offline();
@@ -328,6 +334,36 @@ const RULES = [
   { category: 'faq', words: ['opening hours', 'open', 'hours', 'location', 'address', 'services', 'what do you do', 'contact number'] },
 ];
 
+// Words of an unhappy customer. The local brain never answers these alone (services/localBrain.js), so a word too many
+// only costs a Claude call. Whole words for Latin letters; Sinhala and Tamil words change their endings, so the stem counts.
+const NEGATIVE = {
+  words: [
+    ...RULES.find((r) => r.category === 'complaint').words,
+    'bad', 'poor', 'dirty', 'late', 'wrong', 'upset', 'annoyed', 'frustrated', 'frustrating', 'ridiculous', 'useless', 'cancel', 'cancelled',
+    'lawyer', 'legal', 'police', 'sue', 'fraud', 'liar', 'lied', 'ignored', 'no reply', 'no response', 'still waiting', 'problem', 'issue',
+    'narakai', 'narakayi', 'tharahai', 'salli apahu', 'horu', 'boru',
+  ],
+  stems: ['නරක', 'තරහ', 'පැමිණිල්ල', 'පැමිණිලි', 'මුදල් ආපසු', 'සල්ලි ආපහු', 'වංචා', 'බොරු', 'කලකිර', 'ගැටලු', 'ප්‍රශ්නයක් තියෙ', 'மோச', 'கோப', 'புகார்', 'பணத்தைத் திரும்ப', 'ஏமாற்ற', 'ஏமாந்', 'பொய்', 'பிரச்சன', 'பிரச்சின'],
+};
+const hasWord = (lower, w) => new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(lower);
+
+/** Does any word in the message sound unhappy? Also true for harmless questions about refunds or problems. */
+export function hasNegativeWords(text) {
+  const lower = String(text).toLowerCase().replace(/’/g, "'");
+  return NEGATIVE.words.some((w) => hasWord(lower, w)) || NEGATIVE.stems.some((w) => lower.includes(w));
+}
+
+/** The keyword rule that fits a message, or undefined. */
+function matchRule(text) {
+  const lower = text.toLowerCase();
+  // "If I cancel, do I get my money back?" asks about the policy; "I want my money back" is a complaint.
+  const policyQuestion = /\b(if (i|we)|in case|policy|(do|can|will|would) (i|we) get)\b/.test(lower);
+  const refundOnly = (r) => r.category === 'complaint' && r.words.filter((w) => hasWord(lower, w)).every((w) => ['refund', 'money back'].includes(w));
+  return RULES.find((r) => r.words.some((w) => hasWord(lower, w)) && !(policyQuestion && refundOnly(r)));
+}
+/** The category the keywords alone give ("other" when none fits), whatever a training example says. */
+export const keywordCategory = (text) => matchRule(text)?.category ?? 'other';
+
 const SINGLISH = ['mata', 'oyata', 'kohomada', 'karanna', 'puluwan', 'naha', 'ekak', 'kiyada', 'ona', 'oni', 'thiyenawa', 'machan', 'aiyo'];
 
 // Scripts that identify a language on their own (order matters: Japanese kana before Chinese characters).
@@ -347,7 +383,8 @@ const LATIN_WORDS = {
 
 export function detectLanguage(text) {
   for (const [code, re] of SCRIPTS) if (re.test(text)) return code;
-  const words = text.toLowerCase().split(/[^\p{L}]+/u);
+  // Every word counts once: "per night, per person" is English, not Italian.
+  const words = [...new Set(text.toLowerCase().split(/[^\p{L}]+/u))];
   if (words.some((w) => SINGLISH.includes(w))) return 'singlish';
   let best = 'en';
   let bestHits = 1; // must beat this
@@ -393,6 +430,9 @@ const OFFLINE_REPLIES = {
   },
 };
 
+/** The languages the offline brain can answer in by itself. */
+export const OFFLINE_LANGUAGES = Object.keys(OFFLINE_REPLIES);
+
 const LEARNED_MATCH = 0.6; // word overlap needed before the offline brain reuses a training example
 
 // Filler words that say nothing about the topic of a question.
@@ -403,7 +443,8 @@ const STOP_WORDS = new Set(('the and for you your are can could would should wil
   // everyday filler: says nothing about what the question is about
   + 'honestly actually really maybe wondering question questions handle help explain share kindly possibly guys sir madam lot lots part').split(' '));
 
-const tokens = (str) => String(str).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3 && !STOP_WORDS.has(w));
+// \p{M}: the vowel signs of Sinhala and Tamil are part of the word. Without them every word falls into pieces.
+const tokens = (str) => String(str).toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter((w) => w.length >= 3 && !STOP_WORDS.has(w));
 // A word matches a form of itself with a common ending: "lesson"/"lessons", "rent"/"rental", "book"/"booking",
 // "swim"/"swimmer". Any other longer word is a different word: "pack" is not "package", "part" is not
 // "partner", "hand" is not "handle", "surf" is not "surfboard". Short words (under 4 letters) must match exactly.
@@ -421,7 +462,7 @@ const SYNONYMS = {
   mum: ['parent'], mom: ['parent'], dad: ['parent'], sunblock: ['sunscreen'],
 };
 const messageWords = (text) => {
-  const raw = String(text).toLowerCase().split(/[^\p{L}\p{N}]+/u);
+  const raw = String(text).toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u);
   return [...new Set([...tokens(text), ...raw.flatMap((w) => SYNONYMS[w] || [])])];
 };
 const KB_MIN_SCORE = 3;
@@ -509,14 +550,15 @@ export function personalizeGreeting(reply, fullName) {
   );
 }
 
+const NO_GAP = { knowledge_gap: false, gap_question: null }; // only Claude can say what is missing
+
+/**
+ * source: where the facts of the answer come from, { kind: 'example' | 'quote' | 'knowledge', text }, or null when the
+ * answer has no facts. Only for services/localBrain.js: analyzeMessage leaves it out of its result.
+ */
 export function offlineAnalyze({ channel, contact, text, knowledge = [], examples = [], prices = [], businessName = 'our team', defaultLanguage = 'en', now = new Date() }) {
   const lower = text.toLowerCase();
-  const hasWord = (w) => new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(lower);
-  // "If I cancel, do I get my money back?" asks about the policy; "I want my money back" is a complaint.
-  const policyQuestion = /\b(if (i|we)|in case|policy|(do|can|will|would) (i|we) get)\b/.test(lower);
-  const refundOnly = (r) => r.category === 'complaint' && r.words.filter(hasWord).every((w) => ['refund', 'money back'].includes(w));
-  const rule = RULES.find((r) => r.words.some(hasWord) && !(policyQuestion && refundOnly(r)));
-  const category = rule?.category ?? 'other';
+  const category = keywordCategory(text);
   const language = detectLanguage(text);
   const negative = category === 'complaint';
   const urgent = /urgent|asap|immediately|today|emergency|hadissi/.test(lower);
@@ -541,9 +583,10 @@ export function offlineAnalyze({ channel, contact, text, knowledge = [], example
   let needsHuman = true;
   let reason = 'No matching knowledge; a person should reply.';
   let taskTitle = null;
+  let source = null;
 
   if (category === 'spam') {
-    return { category, urgency: 'low', sentiment: 'neutral', language, confidence: 0.95, needs_human: false, reason: 'Looks like spam.', reply: '', task_title: null };
+    return { category, urgency: 'low', sentiment: 'neutral', language, confidence: 0.95, needs_human: false, reason: 'Looks like spam.', reply: '', task_title: null, ...NO_GAP, source };
   }
 
   // A booking or price question with details (level, dates, how many, best price): a quote from the live prices.
@@ -561,7 +604,9 @@ export function offlineAnalyze({ channel, contact, text, knowledge = [], example
       reason: quote.reason,
       reply: tpl('answer', name, quote.text, businessName),
       task_title: null,
+      ...NO_GAP,
       examplesUsed: [],
+      source: { kind: 'quote', text: quote.text },
     };
   }
 
@@ -579,12 +624,15 @@ export function offlineAnalyze({ channel, contact, text, knowledge = [], example
       reason: `Matched a training example (${Math.round(Math.min(best.score, 1) * 100)}% similar).`,
       reply: personalizeGreeting(best.example.idealReply, contact?.name),
       task_title: null,
+      ...NO_GAP,
       examplesUsed: [best.example._id].filter(Boolean),
+      source: { kind: 'example', text: best.example.idealReply },
     };
   }
 
   if (kb && ['faq', 'lead', 'other', 'payment'].includes(category)) {
     reply = tpl('answer', name, kb.content, businessName);
+    source = { kind: 'knowledge', text: `${kb.title}\n${kb.content}` };
     confidence = category === 'faq' ? 0.92 : 0.75;
     needsHuman = category !== 'faq' || Boolean(kb.handoff) || kbGuess;
     if (kb.handoff) confidence = 0.6;
@@ -616,6 +664,8 @@ export function offlineAnalyze({ channel, contact, text, knowledge = [], example
     reason,
     reply,
     task_title: taskTitle,
+    ...NO_GAP,
     examplesUsed: [],
+    source,
   };
 }

@@ -21,6 +21,7 @@ const messageSchema = new mongoose.Schema(
       model: String,
       originalDraft: String, // kept when a human edits, so we can learn from edits
       examples: [{ type: mongoose.Schema.Types.ObjectId, ref: 'TrainingExample' }], // training examples given to the AI
+      replyTo: { type: mongoose.Schema.Types.ObjectId, ref: 'Message', index: true, sparse: true }, // the customer's message this answers
     },
     error: String,
     // Inbound WhatsApp messages waiting to be analysed together (services/debounce.js)

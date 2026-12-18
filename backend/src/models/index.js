@@ -8,4 +8,5 @@ export { Task } from './Task.js';
 export { Secret } from './Secret.js';
 export { TrainingExample } from './TrainingExample.js';
 export { AiCall, AI_ROUTES, AI_SOURCES } from './AiCall.js';
+export { KnowledgeGap } from './KnowledgeGap.js';
 export { Idea, IDEA_AREAS, IDEA_STATUSES } from './Idea.js';

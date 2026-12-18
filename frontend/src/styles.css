@@ -69,7 +69,7 @@ label.check input { width: 16px; margin: 0; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; box-shadow: var(--shadow-sm); }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .actions { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; } .grid2 > * { min-width: 0; }
 .spin { animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
@@ -320,7 +320,8 @@ button.big { width: 100%; height: 46px; display: inline-flex; align-items: cente
 
 .cache .viz { margin-bottom: 20px; }
 .cache-models table.data th, .cache-models table.data td { white-space: normal; } .cache-models td small { display: block; }
-.cache-models .state { white-space: normal; border-radius: 12px; } .cache-models .state::before { flex: none; }
+.cache-models .state, .readiness .state { white-space: normal; border-radius: 12px; } .cache-models .state::before, .readiness .state::before { flex: none; }
+.flags { margin: 8px 0 0; padding: 8px 12px 8px 28px; border-radius: 10px; background: var(--warn-soft); color: var(--warn); font-size: 13px; }
 .cache-total { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 4px 0 18px; font-size: 13px; color: var(--muted); }
 .cache-total div { display: flex; align-items: baseline; gap: 8px; } .cache-total b { font-size: 24px; color: var(--ink); }
 
@@ -347,6 +348,7 @@ table.data tbody tr:hover td { background: #fafbfc; }
 .quote.draft-text { background: #fffaf0; }
 .quote.reply { background: var(--brand-soft); margin-top: 8px; }
 .kb-form { border-top: 1px dashed var(--line); padding-top: 12px; }
+.review > h4, .review > label, .review > .kb-form, .review > .actions { margin-top: 12px; }
 .example.inactive { opacity: .55; }
 .example .row { margin-top: 10px; flex-wrap: wrap; }
 .inline.two { grid-template-columns: 1fr 1fr; }

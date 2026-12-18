@@ -22,6 +22,11 @@ const settingSchema = new mongoose.Schema(
     // and the local brain writes drafts (services/budget.js). 0 = never ask Claude.
     dailyAiBudgetUsd: { type: Number, default: 3, min: 0 },
     monthlyAiBudgetUsd: { type: Number, default: 50, min: 0 },
+    // The system's own brain (services/localBrain.js). shadow = Claude answers and the local brain is only compared with
+    // it; on = it may also answer alone, but only in the rows ticked here ("faq:en") that the comparison shows as ready.
+    localAnswering: { type: String, enum: ['off', 'shadow', 'on'], default: 'shadow' },
+    localRows: { type: [String], default: [] },
+    localExampleThreshold: { type: Number, default: 0.8, min: 0.6, max: 1 }, // how alike a training example must be
     businessHours: {
       timezone: { type: String, default: 'Asia/Colombo' },
       start: { type: String, default: '09:00' },

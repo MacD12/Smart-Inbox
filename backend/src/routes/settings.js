@@ -21,6 +21,9 @@ const body = z.object({
   cacheEscalateModel: z.boolean(),
   dailyAiBudgetUsd: z.number().min(0).max(100_000),
   monthlyAiBudgetUsd: z.number().min(0).max(100_000),
+  localAnswering: z.enum(['off', 'shadow', 'on']),
+  localRows: z.array(z.string().regex(/^[a-z_]{2,20}:[a-z]{2,8}$/)).max(100).transform((rows) => [...new Set(rows)]),
+  localExampleThreshold: z.number().min(0.6).max(1),
   businessHours: z.object({
     timezone: z.string(),
     start: z.string().regex(/^\d{2}:\d{2}$/),

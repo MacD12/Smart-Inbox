@@ -38,6 +38,18 @@ const aiCallSchema = new mongoose.Schema(
     category: { type: String, enum: CATEGORIES },
     language: String,
     confidence: Number,
+    // What the local brain would have answered to a message that Claude answered (services/localBrain.js). No text.
+    shadow: {
+      type: new mongoose.Schema({
+        category: { type: String, enum: CATEGORIES }, // the local brain's own category and language
+        language: String,
+        source: { type: String, enum: ['example', 'quote', 'knowledge', 'none'] }, // where its facts came from
+        sameCategory: Boolean,
+        sameSource: Boolean,
+        agreed: Boolean, // both
+      }, { _id: false }),
+      default: undefined,
+    },
     decision: String, // auto_send | draft | ignore (see services/rules.js)
     source: { type: String, enum: AI_SOURCES, default: 'inbound' },
   },

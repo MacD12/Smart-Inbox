@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { useI18n } from '../i18n/context.js';
 import EmailBranding from '../components/EmailBranding.jsx';
+import LocalBrain from '../components/LocalBrain.jsx';
 import { usd } from '../format.js';
 
 const MODES = ['off', 'draft', 'auto'];
@@ -31,10 +32,10 @@ export default function Settings() {
   async function save() {
     setError('');
     try {
-      const { killSwitch, channelModes, autoSendCategories, confidenceThreshold, escalateBelowConfidence, cacheTtl, cacheEscalateModel, dailyAiBudgetUsd, monthlyAiBudgetUsd, businessHours, awayEnabled, awayMessage, maxAutoRepliesPerContactPerHour, whatsappDebounceSeconds, tone, emailBranding } = s;
+      const { killSwitch, channelModes, autoSendCategories, confidenceThreshold, escalateBelowConfidence, cacheTtl, cacheEscalateModel, dailyAiBudgetUsd, monthlyAiBudgetUsd, localAnswering, localRows, localExampleThreshold, businessHours, awayEnabled, awayMessage, maxAutoRepliesPerContactPerHour, whatsappDebounceSeconds, tone, emailBranding } = s;
       const updated = await api('/settings', {
         method: 'PUT',
-        body: { killSwitch, channelModes, autoSendCategories, confidenceThreshold, escalateBelowConfidence, cacheTtl, cacheEscalateModel, dailyAiBudgetUsd, monthlyAiBudgetUsd, businessHours, awayEnabled: awayEnabled !== false, awayMessage, awayMessages, defaultLanguage, maxAutoRepliesPerContactPerHour, whatsappDebounceSeconds, tone, emailBranding },
+        body: { killSwitch, channelModes, autoSendCategories, confidenceThreshold, escalateBelowConfidence, cacheTtl, cacheEscalateModel, dailyAiBudgetUsd, monthlyAiBudgetUsd, localAnswering, localRows, localExampleThreshold, businessHours, awayEnabled: awayEnabled !== false, awayMessage, awayMessages, defaultLanguage, maxAutoRepliesPerContactPerHour, whatsappDebounceSeconds, tone, emailBranding },
       });
       setS({ ...s, awayMessages: updated.awayMessages || {} }); // server drops empty translations
       setSaved(t('settings.saved'));
@@ -130,6 +131,8 @@ export default function Settings() {
           </>
         )}
       </div>
+
+      <LocalBrain value={s} onChange={set} />
 
       <div className="card">
         <h3>{t('settings.hours.title')}</h3>

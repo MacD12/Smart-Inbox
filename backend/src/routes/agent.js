@@ -1,10 +1,11 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
-import { AiCall, Conversation, Message, KnowledgeItem, Setting, TrainingExample, AuditLog, CATEGORIES } from '../models/index.js';
+import { AiCall, Conversation, Message, KnowledgeGap, KnowledgeItem, Setting, TrainingExample, AuditLog, CATEGORIES } from '../models/index.js';
 import { asyncHandler } from '../middleware/auth.js';
 import { isDemoAI } from '../config.js';
-import { analyzeMessage } from '../services/ai.js';
+import { answerMessage, loadReadiness } from '../services/localBrain.js';
+import { exampleFlags, groupGaps, loadSuggestions } from '../services/learning.js';
 import { recordAiCall } from '../services/aiCalls.js';
 import { aiLimits, aiStatus } from '../services/budget.js';
 import { computeCache } from '../services/cacheStats.js';
@@ -58,6 +59,10 @@ r.get('/cache', asyncHandler(async (req, res) => {
   res.json(computeCache({ calls, settings, days, now, timeZone: settings.businessHours?.timezone || 'UTC' }));
 }));
 
+// ---- The system's own brain: how often does it agree with Claude? ----
+
+r.get('/readiness', asyncHandler(async (_req, res) => res.json({ ...(await loadReadiness()), claude: !isDemoAI() })));
+
 // ---- Improve: drafts a person changed, threw away, or the AI was unsure about ----
 
 const REVIEW_FILTERS = {
@@ -72,6 +77,8 @@ r.get('/review', asyncHandler(async (req, res) => {
   const counts = Object.fromEntries(await Promise.all(Object.entries(REVIEW_FILTERS).map(
     async ([k, f]) => [k, await Message.countDocuments({ direction: 'outbound', ...f, ...notDone })],
   )));
+  const [suggested, gaps] = await Promise.all([loadSuggestions(), openGaps()]);
+  Object.assign(counts, { suggested: suggested.length, gaps: gaps.length });
   const items = await Message.find({ direction: 'outbound', ...REVIEW_FILTERS[type], ...notDone }).sort({ createdAt: -1 }).limit(30).lean();
   const convos = new Map((await Conversation.find({ _id: { $in: items.map((m) => m.conversation) } }).populate('contact').lean()).map((c) => [String(c._id), c]));
 
@@ -99,6 +106,21 @@ r.get('/review', asyncHandler(async (req, res) => {
   res.json({ type, counts, items: out });
 }));
 
+// Drafts from Claude that were sent without a change: the best material for new training examples.
+r.get('/suggested', asyncHandler(async (_req, res) => res.json(await loadSuggestions())));
+
+// Questions the knowledge base could not answer, the same question once with a count.
+const openGaps = async () => groupGaps(await KnowledgeGap.find({ status: 'open' }).sort({ createdAt: -1 }).limit(1000).lean());
+r.get('/gaps', asyncHandler(async (_req, res) => res.json(await openGaps())));
+
+const idList = z.array(z.string().refine((x) => mongoose.isValidObjectId(x), 'Bad id')).max(1000);
+const closeBody = z.object({ ids: idList.min(1), status: z.enum(['added', 'dismissed']) });
+r.post('/gaps/close', asyncHandler(async (req, res) => {
+  const { ids, status } = closeBody.parse(req.body);
+  const { modifiedCount } = await KnowledgeGap.updateMany({ _id: { $in: ids }, status: 'open' }, { status });
+  res.json({ closed: modifiedCount });
+}));
+
 const markBody = z.object({ status: z.enum(['learned', 'dismissed']) });
 r.post('/review/:messageId', asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.messageId)) return res.status(400).json({ error: 'Bad id' });
@@ -117,28 +139,30 @@ const exampleBody = z.object({
   language: z.string().max(20).default(''),
   channel: z.enum(['any', 'email', 'whatsapp']).default('any'),
   active: z.boolean().default(true),
-  source: z.enum(['manual', 'edited', 'rejected', 'lowconf']).default('manual'),
+  source: z.enum(['manual', 'edited', 'rejected', 'lowconf', 'approved']).default('manual'),
   messageId: z.string().optional(),
+  messageIds: idList.default([]), // every draft with the same question: one example answers them all
 });
 
 r.get('/examples', asyncHandler(async (_req, res) => {
   const [examples, prices] = await Promise.all([TrainingExample.find().sort({ createdAt: -1 }).lean(), getPriceItems()]);
-  res.json(examples.map((e) => ({ ...e, preview: e.idealReply.includes('{{') ? expandPrices(e.idealReply, prices) : null })));
+  const flags = exampleFlags(examples, prices);
+  res.json(examples.map((e) => ({ ...e, preview: e.idealReply.includes('{{') ? expandPrices(e.idealReply, prices) : null, flags: flags.get(String(e._id)) ?? {} })));
 }));
 
 r.post('/examples', asyncHandler(async (req, res) => {
-  const { messageId, ...data } = exampleBody.parse(req.body);
+  const { messageId, messageIds, ...data } = exampleBody.parse(req.body);
   const tokenError = await priceTokenError(data.idealReply);
   if (tokenError) return res.status(400).json({ error: tokenError });
-  const validMsg = messageId && mongoose.isValidObjectId(messageId) ? messageId : undefined;
+  const validMsg = messageId && mongoose.isValidObjectId(messageId) ? messageId : messageIds[0];
   const example = await TrainingExample.create({ ...data, message: validMsg });
-  if (validMsg) await Message.updateOne({ _id: validMsg }, { learnStatus: 'learned' });
+  if (validMsg) await Message.updateMany({ _id: { $in: [validMsg, ...messageIds] }, direction: 'outbound' }, { learnStatus: 'learned' });
   await AuditLog.create({ action: 'training.example_added', actor: 'admin', details: { exampleId: example._id, source: data.source } });
   res.status(201).json(example);
 }));
 
 r.patch('/examples/:id', asyncHandler(async (req, res) => {
-  const update = exampleBody.omit({ messageId: true, source: true }).partial().parse(req.body);
+  const update = exampleBody.omit({ messageId: true, messageIds: true, source: true }).partial().parse(req.body);
   const tokenError = await priceTokenError(update.idealReply);
   if (tokenError) return res.status(400).json({ error: tokenError });
   const example = await TrainingExample.findByIdAndUpdate(req.params.id, update, { returnDocument: 'after', runValidators: true });
@@ -158,7 +182,7 @@ r.post('/try', asyncHandler(async (req, res) => {
   const { text, channel } = tryBody.parse(req.body);
   const [settings, { knowledge, examples: allExamples, prices }] = await Promise.all([Setting.get(), loadAgentKnowledge()]);
   const examples = pickExamples(text, allExamples, { channel });
-  const analysis = await analyzeMessage({ channel, contact: {}, history: [], text, settings, knowledge, examples, prices, limits: aiLimits });
+  const analysis = await answerMessage({ channel, contact: {}, history: [], text, settings, knowledge, examples, prices, limits: aiLimits });
   const decision = decide({ analysis, settings, channel, contact: {}, recentAutoReplies: 0 });
   await recordAiCall({
     ...analysis.call, channel, source: 'try',

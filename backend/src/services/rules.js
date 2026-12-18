@@ -19,7 +19,13 @@ export function isWithinBusinessHours(date, businessHours) {
   return days.includes(dayIndex) && minutes >= toMin(start) && minutes < toMin(end);
 }
 
-export function decide({ analysis, settings, channel, contact, recentAutoReplies = 0, now = new Date() }) {
+/** A local answer (services/localBrain.js) follows the same rules as a Claude answer; its reason also says who answered. */
+export function decide(input) {
+  const decision = judge(input);
+  return input.analysis.model === 'local-rules' ? { ...decision, reason: `${input.analysis.reason} ${decision.reason}` } : decision;
+}
+
+function judge({ analysis, settings, channel, contact, recentAutoReplies = 0, now = new Date() }) {
   if (analysis.category === 'spam') return { action: 'ignore', reason: 'Spam: no reply.' };
 
   const mode = settings.channelModes?.[channel] ?? 'draft';

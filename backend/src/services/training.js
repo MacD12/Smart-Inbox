@@ -5,7 +5,8 @@
 
 // ---- Training examples: find the ones most similar to a new message ----
 
-const words = (text) => new Set(String(text || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2));
+// \p{M}: the vowel signs of Sinhala and Tamil are part of the word.
+const words = (text) => new Set(String(text || '').toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter((w) => w.length > 2));
 
 /** 0..1 overlap of the words of two texts (cosine on word sets). Works for Sinhala and Tamil too. */
 export function similarity(a, b) {
@@ -94,7 +95,8 @@ const REASON_RULES = [
   [/No reply text/i, 'noReply'],
 ];
 export function reasonCode(reason = '') {
-  const text = String(reason).replace(/\s*\(simulated:[^)]*\)\s*$/, '').trim();
+  // "Answered locally: matches a training example (91% similar). Channel is in Draft..." counts under its real reason.
+  const text = String(reason).replace(/\s*\(simulated:[^)]*\)\s*$/, '').replace(/^Answered locally:[^.]*\.\s*/, '').trim();
   for (const [re, code] of REASON_RULES) {
     if (re.test(text)) {
       const category = code === 'neverAuto' || code === 'notInList' ? text.match(/"([^"]+)"/)?.[1] : null;

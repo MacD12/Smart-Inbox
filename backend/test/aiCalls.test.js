@@ -152,8 +152,9 @@ test('ideas: the stronger model writes them, without a backup model when it has 
 test('AiCall has no field that could hold the text of a message', () => {
   assert.deepEqual(Object.keys(AiCall.schema.paths).sort(), [
     '__v', '_id', 'attempts', 'cacheReadTokens', 'cacheWriteTokens', 'category', 'channel', 'confidence', 'conversation', 'costUsd', 'createdAt', 'decision',
-    'errorCode', 'inputTokens', 'language', 'latencyMs', 'message', 'model', 'ok', 'outputTokens', 'route', 'source', 'stopReason', 'updatedAt',
+    'errorCode', 'inputTokens', 'language', 'latencyMs', 'message', 'model', 'ok', 'outputTokens', 'route', 'shadow', 'source', 'stopReason', 'updatedAt',
   ]);
+  assert.deepEqual(Object.keys(AiCall.schema.path('shadow').schema.paths).sort(), ['agreed', 'category', 'language', 'sameCategory', 'sameSource', 'source']);
   assert.deepEqual(Object.keys(AiCall.schema.path('attempts').schema.paths).sort(), [
     'cacheReadTokens', 'cacheWriteTokens', 'costUsd', 'errorCode', 'inputTokens', 'latencyMs', 'model', 'ok', 'outputTokens', 'stopReason',
   ]);

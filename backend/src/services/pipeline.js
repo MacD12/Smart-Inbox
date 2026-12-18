@@ -1,7 +1,9 @@
 import { Contact, Conversation, Message, Setting, AuditLog, Task, TrainingExample } from '../models/index.js';
 import { pickExamples } from './training.js';
 import { loadAgentKnowledge } from './priceSync.js';
-import { analyzeMessage, offlineAnalyze } from './ai.js';
+import { offlineAnalyze } from './ai.js';
+import { answerMessage } from './localBrain.js';
+import { recordGap } from './learning.js';
 import { recordAiCall } from './aiCalls.js';
 import { aiLimits } from './budget.js';
 import { decide, shouldSendAway, inWhatsAppWindow } from './rules.js';
@@ -202,7 +204,9 @@ async function answer({ contact, convo, messages, settle = async () => {} }, { n
   ]);
 
   const examples = pickExamples(text, allExamples, { channel });
-  const analysis = await analyzeMessage({ channel, contact, history: history.reverse(), text, settings, knowledge, examples, prices, limits: aiLimits });
+  // After a complaint, or with something the AI cannot see, the local brain never answers alone.
+  const allowLocal = !needsHuman && convo.category !== 'complaint' && convo.sentiment !== 'negative';
+  const analysis = await answerMessage({ channel, contact, history: history.reverse(), text, settings, knowledge, examples, prices, limits: aiLimits }, { allowLocal });
   if (analysis.examplesUsed?.length) {
     await TrainingExample.updateMany({ _id: { $in: analysis.examplesUsed } }, { $inc: { uses: 1 }, $set: { lastUsedAt: now } });
   }
@@ -217,12 +221,13 @@ async function answer({ contact, convo, messages, settle = async () => {} }, { n
     ...analysis.call, conversation: convo._id, message: inbound._id, channel, source,
     category: analysis.category, language: analysis.language, confidence: analysis.confidence, decision: decision.action,
   });
+  await recordGap({ analysis, conversation: convo._id, message: inbound._id });
 
   Object.assign(convo, { category: analysis.category, urgency: analysis.urgency, sentiment: analysis.sentiment });
   if (analysis.language && analysis.language !== 'other') { contact.language = analysis.language; await contact.save(); }
 
   let reply = null;
-  const aiMeta = { confidence: analysis.confidence, reason: decision.reason, model: analysis.model, examples: analysis.examplesUsed ?? [] };
+  const aiMeta = { confidence: analysis.confidence, reason: decision.reason, model: analysis.model, examples: analysis.examplesUsed ?? [], replyTo: inbound._id };
 
   if (decision.action === 'auto_send') {
     reply = await Message.create({ conversation: convo._id, direction: 'outbound', body: analysis.reply, status: 'draft', sentBy: 'ai_auto', ai: aiMeta });

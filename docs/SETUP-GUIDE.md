@@ -200,6 +200,23 @@ less. Two settings in **Settings → AI cost** decide how it is used:
 - The costs are worked out from the prices in `backend/src/config.js`. For a limit that does not depend on this app, also set
   a spend limit on platform.claude.com.
 
+**Own brain** (**Settings → Own brain**): the system also has a simple brain of its own, which costs nothing.
+
+| Setting | Default | What it does |
+|---|---|---|
+| Off / Only compare / May answer | Only compare | *Only compare*: Claude answers everything, and the own brain just practises |
+| May answer these without Claude | nothing ticked | Only message types that are **Ready** can be ticked |
+| How alike a training example must be | 80% | Higher = safer, but more messages go to Claude |
+
+How to use it:
+1. Leave it on **Only compare** for a few weeks, and keep teaching the agent (Part 6B).
+2. Open **AI agent → Performance → Own brain**. A row is **Ready** after 30 real messages with at least 95% agreement.
+3. Set **May answer**, tick the Ready rows you trust, and save. Start with Spam or FAQ.
+
+Complaints, payments, price quotes, unhappy customers, facts a person must confirm, and other languages than English,
+Sinhala and Tamil always go to Claude. Your auto-send rules stay the same: in **Draft** mode the own brain also writes only
+drafts. Such a reply says "Answered locally: …" under **Why**. When a row stops being Ready, Claude answers it again by itself.
+
 **If Claude stops answering** (expired key, no credit, no internet), no message is lost: the simple backup brain
 writes the draft, and that draft always waits for a person, even on a channel that sends automatically.
 
@@ -548,6 +565,13 @@ For each one:
   fact to the knowledge base instead.
 - **Dismiss**: nothing to learn (for example, a one-off personal answer).
 
+Two more lists are made by the system. Nothing in them is saved until you click:
+- **Suggested examples**: Claude drafts you sent without any change, the most asked question first. One click on
+  **Save as training example** teaches them. The customer's name is taken out of the greeting; read the rest for other
+  personal details before you save.
+- **Missing knowledge**: questions customers asked that the knowledge base does not answer, with a count. Click
+  **Add to knowledge**, write the fact, and save.
+
 **Knowledge or example?** A *fact* ("Delivery to Kandy costs Rs. 450") goes in the **knowledge base**.
 A *way of answering* (tone, length, what to ask back) goes in **training examples**.
 
@@ -555,6 +579,9 @@ A *way of answering* (tone, length, what to ask back) goes in **training example
 Add, edit, turn off or delete examples. Each one shows how often it was used. You can limit an
 example to a message type or a channel. Write the customer message in the customer's own words;
 examples work in Sinhala, Singlish and Tamil too.
+
+A yellow note under an example tells you what to check: almost the same question as another example, not used for 30 days,
+or a price that is not in the live price list.
 
 **4. Try it**
 Type a question and press **Ask the agent**. You see the reply, the type, the confidence, what would

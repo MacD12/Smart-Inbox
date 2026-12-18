@@ -29,7 +29,7 @@ simulates sending, so you can try every screen before connecting Gmail, WhatsApp
 | Audit log | Every message received, reply sent and setting changed is recorded |
 | Test a message | Send pretend messages through the real pipeline to see the decision and the reason |
 | AI brain page | A map of what the agent knows by topic, what it learned lately, growth charts, skill by message type, and the questions that still need an answer. **Ideas:** write your own and let Claude improve it, or ask Claude for new ones, then add them to the knowledge base. **Client view:** a read-only full screen (print or PDF) that hides words copied from customers' messages |
-| AI agent page | **Performance:** daily chart of what happened to the AI's replies (sent alone / sent as written / edited / rejected), acceptance rates by message type, channel and language, a confidence check, and plain-language tips. **Improve:** every edited, rejected or unsure draft side by side with the better reply, one click to teach it. **Training examples:** the replies the agent copies. **Try it:** ask the agent a question without saving or sending anything |
+| AI agent page | **Performance:** daily chart of what happened to the AI's replies (sent alone / sent as written / edited / rejected), acceptance rates by message type, channel and language, a confidence check, and plain-language tips. **Improve:** every edited, rejected or unsure draft side by side with the better reply, one click to teach it. It also suggests new examples from drafts you sent unchanged and lists the questions your knowledge base cannot answer. **Training examples:** the replies the agent copies, with a warning for near-duplicates, unused examples and outdated prices. **Own brain:** how often the free local brain agrees with Claude, per message type and language. **Try it:** ask the agent a question without saving or sending anything |
 | Connections | Live status of Claude, Gmail and WhatsApp; one-click **Connect Gmail**; webhook values to copy; WhatsApp test send |
 
 ## How it works
@@ -153,6 +153,14 @@ is used up or the account's spending limit is reached; then one message every 15
 are already running when a budget is reached still finish, so it can be passed by a few cents. At most 3 calls run at the
 same time (`backend/src/services/claudeGate.js`).
 
+**Own brain (free answers).** `localAnswering` (**Settings → Own brain**) has three values. `shadow` (default): Claude
+answers every message, and the local brain only works out its own answer to compare the two; no text is stored, only whether
+they agreed. `on`: the local brain may answer without Claude when the message type and language are **Ready** (at least 30
+real messages in 90 days and at least 95% agreement), ticked by you (`localRows`), and the message is spam or matches a
+training example by at least `localExampleThreshold` (default 0.8). It never answers complaints, payments, quotes, unhappy
+customers, facts a person must confirm, or languages other than English, Sinhala and Tamil, and its replies follow the same
+auto-send rules as Claude's. `off`: only Claude. The rules are in `backend/src/services/localBrain.js`.
+
 ### 2. Gmail and 3. WhatsApp
 
 **Follow the step-by-step guide: [docs/SETUP-GUIDE.md](docs/SETUP-GUIDE.md)** (Gmail = Part 4, WhatsApp = Part 5).
@@ -225,6 +233,10 @@ All `/api/*` routes (except webhooks, health and the Gmail OAuth callback) need 
 | PATCH, DELETE | `/api/brain/ideas/:id` | Change the status (`new`, `planned`, `done`) / delete |
 | GET | `/api/agent/performance?days=7\|30\|90` | AI agent numbers: rates, daily chart, confidence check, breakdowns, tips |
 | GET | `/api/agent/review?type=edited\|rejected\|lowconf` | Drafts to learn from |
+| GET | `/api/agent/readiness` | How often the local brain agrees with Claude, per message type and language |
+| GET | `/api/agent/suggested` | Unchanged Claude drafts as suggested training examples |
+| GET | `/api/agent/gaps` | Questions the knowledge base cannot answer, grouped |
+| POST | `/api/agent/gaps/close` | Close questions `{ ids, status: "added" \| "dismissed" }` |
 | POST | `/api/agent/review/:messageId` | Mark a draft `{ status: "learned" \| "dismissed" }` |
 | GET/POST/PATCH/DELETE | `/api/agent/examples` | Training examples (`POST { messageId }` teaches from a draft) |
 | POST | `/api/agent/try` | Ask the agent `{ text, channel }`: nothing is saved or sent |
