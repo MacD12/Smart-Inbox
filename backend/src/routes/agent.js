@@ -1,0 +1,147 @@
+import { Router } from 'express';
+import mongoose from 'mongoose';
+import { z } from 'zod';
+import { Conversation, Message, KnowledgeItem, Setting, TrainingExample, AuditLog, CATEGORIES } from '../models/index.js';
+import { asyncHandler } from '../middleware/auth.js';
+import { isDemoAI } from '../config.js';
+import { analyzeMessage } from '../services/ai.js';
+import { decide } from '../services/rules.js';
+import { computePerformance, pickExamples } from '../services/training.js';
+import { expandPrices, getPriceItems, loadAgentKnowledge, priceTokenError } from '../services/priceSync.js';
+
+/** Agent page: performance tracking, the "Improve" review queue, training examples and a dry-run tester. */
+const r = Router();
+
+// ---- Performance ----
+
+r.get('/performance', asyncHandler(async (req, res) => {
+  const days = [7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 30;
+  const now = new Date();
+  const since = new Date(now.getTime() - days * 864e5);
+  const [settings, messages, inboundCount, knowledgeCount, examples] = await Promise.all([
+    Setting.get(),
+    Message.find({ direction: 'outbound', createdAt: { $gte: since } }).select('conversation status sentBy ai learnStatus createdAt').lean(),
+    Message.countDocuments({ direction: 'inbound', createdAt: { $gte: since } }),
+    KnowledgeItem.countDocuments({ active: true }),
+    TrainingExample.find().select('active uses').lean(),
+  ]);
+  const ids = [...new Set(messages.map((m) => String(m.conversation)))];
+  const convos = await Conversation.find({ _id: { $in: ids } }).select('channel category contact').populate('contact', 'language').lean();
+  const convoInfo = new Map(convos.map((c) => [String(c._id), { channel: c.channel, category: c.category, language: c.contact?.language }]));
+  res.json(computePerformance({
+    messages, convoInfo, inboundCount, days, now,
+    timeZone: settings.businessHours?.timezone || 'UTC',
+    settings: settings.toObject(), demoAI: isDemoAI(), knowledgeCount, examples,
+  }));
+}));
+
+// ---- Improve: drafts a person changed, threw away, or the AI was unsure about ----
+
+const REVIEW_FILTERS = {
+  edited: { sentBy: 'human', 'ai.originalDraft': { $exists: true, $nin: [null, ''] } },
+  rejected: { status: 'rejected', sentBy: 'ai_approved' },
+  lowconf: { sentBy: { $in: ['ai_approved', 'ai_auto'] }, status: { $ne: 'draft' }, 'ai.confidence': { $lt: 0.6 }, 'ai.reason': { $not: /away message/i } },
+};
+const notDone = { learnStatus: { $exists: false } };
+
+r.get('/review', asyncHandler(async (req, res) => {
+  const type = REVIEW_FILTERS[req.query.type] ? req.query.type : 'edited';
+  const counts = Object.fromEntries(await Promise.all(Object.entries(REVIEW_FILTERS).map(
+    async ([k, f]) => [k, await Message.countDocuments({ direction: 'outbound', ...f, ...notDone })],
+  )));
+  const items = await Message.find({ direction: 'outbound', ...REVIEW_FILTERS[type], ...notDone }).sort({ createdAt: -1 }).limit(30).lean();
+  const convos = new Map((await Conversation.find({ _id: { $in: items.map((m) => m.conversation) } }).populate('contact').lean()).map((c) => [String(c._id), c]));
+
+  const out = await Promise.all(items.map(async (m) => {
+    const [customer, followUp] = await Promise.all([
+      Message.findOne({ conversation: m.conversation, direction: 'inbound', createdAt: { $lte: m.createdAt } }).sort({ createdAt: -1 }).lean(),
+      m.status === 'sent' ? null : Message.findOne({ conversation: m.conversation, direction: 'outbound', status: 'sent', sentBy: 'human', createdAt: { $gte: m.createdAt } }).sort({ createdAt: 1 }).lean(),
+    ]);
+    const c = convos.get(String(m.conversation));
+    return {
+      messageId: m._id,
+      conversationId: m.conversation,
+      channel: c?.channel,
+      category: c?.category,
+      language: c?.contact?.language,
+      contact: c?.contact ? { name: c.contact.name, email: c.contact.email, phone: c.contact.phone } : null,
+      customerMessage: customer?.body || '',
+      aiDraft: m.ai?.originalDraft || m.body,
+      finalReply: type === 'edited' ? m.body : (m.status === 'sent' ? m.body : followUp?.body || ''),
+      confidence: m.ai?.confidence ?? null,
+      reason: m.ai?.reason || '',
+      createdAt: m.createdAt,
+    };
+  }));
+  res.json({ type, counts, items: out });
+}));
+
+const markBody = z.object({ status: z.enum(['learned', 'dismissed']) });
+r.post('/review/:messageId', asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.messageId)) return res.status(400).json({ error: 'Bad id' });
+  const { status } = markBody.parse(req.body);
+  const msg = await Message.findOneAndUpdate({ _id: req.params.messageId, direction: 'outbound' }, { learnStatus: status }, { returnDocument: 'after' });
+  if (!msg) return res.status(404).json({ error: 'Not found' });
+  res.json({ ok: true });
+}));
+
+// ---- Training examples ----
+
+const exampleBody = z.object({
+  customerMessage: z.string().trim().min(2).max(5000),
+  idealReply: z.string().trim().min(2).max(5000),
+  category: z.enum([...CATEGORIES, '']).default(''),
+  language: z.string().max(20).default(''),
+  channel: z.enum(['any', 'email', 'whatsapp']).default('any'),
+  active: z.boolean().default(true),
+  source: z.enum(['manual', 'edited', 'rejected', 'lowconf']).default('manual'),
+  messageId: z.string().optional(),
+});
+
+r.get('/examples', asyncHandler(async (_req, res) => {
+  const [examples, prices] = await Promise.all([TrainingExample.find().sort({ createdAt: -1 }).lean(), getPriceItems()]);
+  res.json(examples.map((e) => ({ ...e, preview: e.idealReply.includes('{{') ? expandPrices(e.idealReply, prices) : null })));
+}));
+
+r.post('/examples', asyncHandler(async (req, res) => {
+  const { messageId, ...data } = exampleBody.parse(req.body);
+  const tokenError = await priceTokenError(data.idealReply);
+  if (tokenError) return res.status(400).json({ error: tokenError });
+  const validMsg = messageId && mongoose.isValidObjectId(messageId) ? messageId : undefined;
+  const example = await TrainingExample.create({ ...data, message: validMsg });
+  if (validMsg) await Message.updateOne({ _id: validMsg }, { learnStatus: 'learned' });
+  await AuditLog.create({ action: 'training.example_added', actor: 'admin', details: { exampleId: example._id, source: data.source } });
+  res.status(201).json(example);
+}));
+
+r.patch('/examples/:id', asyncHandler(async (req, res) => {
+  const update = exampleBody.omit({ messageId: true, source: true }).partial().parse(req.body);
+  const tokenError = await priceTokenError(update.idealReply);
+  if (tokenError) return res.status(400).json({ error: tokenError });
+  const example = await TrainingExample.findByIdAndUpdate(req.params.id, update, { returnDocument: 'after', runValidators: true });
+  if (!example) return res.status(404).json({ error: 'Not found' });
+  res.json(example);
+}));
+
+r.delete('/examples/:id', asyncHandler(async (req, res) => {
+  await TrainingExample.findByIdAndDelete(req.params.id);
+  res.status(204).end();
+}));
+
+// ---- Try: run the agent on a message without saving or sending anything ----
+
+const tryBody = z.object({ text: z.string().trim().min(1).max(5000), channel: z.enum(['email', 'whatsapp']).default('whatsapp') });
+r.post('/try', asyncHandler(async (req, res) => {
+  const { text, channel } = tryBody.parse(req.body);
+  const [settings, { knowledge, examples: allExamples, prices }] = await Promise.all([Setting.get(), loadAgentKnowledge()]);
+  const examples = pickExamples(text, allExamples, { channel });
+  const analysis = await analyzeMessage({ channel, contact: {}, history: [], text, settings, knowledge, examples, prices });
+  const decision = decide({ analysis, settings, channel, contact: {}, recentAutoReplies: 0 });
+  res.json({
+    analysis,
+    decision,
+    examples: examples.map(({ example, score }) => ({ id: example._id, customerMessage: example.customerMessage, score: Math.round(Math.min(score, 1) * 100) / 100 })),
+  });
+}));
+
+export default r;
