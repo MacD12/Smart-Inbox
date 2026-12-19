@@ -113,6 +113,9 @@ The agent only knows what you tell it. Do this before connecting real customers.
      wrong item, add the customer's words as tags on the right item and test it on the **Test a
      message** page. With Claude connected (Part 3), the agent reads the whole knowledge base and
      understands any wording.
+   - **Import a knowledge file.** `npm run import:knowledge -- data/the-surfer-knowledge.json` (in the
+     `backend` folder) adds the facts of that file and its list of website conflicts, which you then see on
+     the Knowledge page. It can run again: facts that are already there keep your changes.
    - **Live prices (optional).** If your booking system publishes its packages as JSON, set
      `PRICES_URL` in `backend/.env` (with `PRICES_CURRENCY` and `PRICES_SYNC_MINUTES`, default 30).
      The server reads the list on startup and then every 30 minutes, and builds the item

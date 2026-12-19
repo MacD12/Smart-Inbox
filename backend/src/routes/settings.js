@@ -91,9 +91,9 @@ const previewBody = z.object({
   language: z.enum(['en', 'si', 'ta']).default('en'),
 });
 const SAMPLE_REPLY = {
-  en: 'Dear Anna,\n\nThank you for contacting us. Here are our most popular options:\n\nSURF LESSONS (all levels)\n- Surf lesson: $15 per lesson\n  1 hour · Surfboard included · 2 students per instructor\n- Surf course: $40 per day\n  2 lessons a day · One-to-one teaching\n\nPlease let us know your dates and we will confirm availability.',
-  si: 'ආයුබෝවන් අන්නා,\n\nඅප හා සම්බන්ධ වීම ගැන ස්තූතියි. අපගේ ජනප්‍රිය විකල්ප මෙන්න:\n\nSURF LESSONS\n- සර්ෆ් පාඩම: $15 per lesson\n  පැය 1 · සර්ෆ් පුවරුව ඇතුළත්\n\nකරුණාකර ඔබගේ දින අපට දන්වන්න.',
-  ta: 'வணக்கம் அன்னா,\n\nஎங்களைத் தொடர்பு கொண்டதற்கு நன்றி. எங்கள் பிரபலமான தேர்வுகள்:\n\nSURF LESSONS\n- சர்ஃப் பாடம்: $15 per lesson\n  1 மணி நேரம் · சர்ஃப் பலகை அடங்கும்\n\nஉங்கள் தேதிகளைத் தெரியப்படுத்துங்கள்.',
+  en: 'Dear Anna,\n\nThank you for contacting us. Here are our most popular options:\n\nPACKAGES (sample)\n- Standard package: €100 per person\n  First feature · Second feature · Third feature\n- Full package: €150 per person\n  Everything in the standard package · One more feature\n\nPlease let us know your dates and we will confirm availability.',
+  si: 'ආයුබෝවන් අන්නා,\n\nඅප හා සම්බන්ධ වීම ගැන ස්තූතියි. අපගේ ජනප්‍රිය විකල්ප මෙන්න:\n\nPACKAGES\n- සම්මත පැකේජය: €100\n  පළමු විශේෂාංගය · දෙවන විශේෂාංගය\n\nකරුණාකර ඔබගේ දින අපට දන්වන්න.',
+  ta: 'வணக்கம் அன்னா,\n\nஎங்களைத் தொடர்பு கொண்டதற்கு நன்றி. எங்கள் பிரபலமான தேர்வுகள்:\n\nPACKAGES\n- நிலையான தொகுப்பு: €100\n  முதல் அம்சம் · இரண்டாவது அம்சம்\n\nஉங்கள் தேதிகளைத் தெரியப்படுத்துங்கள்.',
 };
 r.post('/email-preview', asyncHandler(async (req, res) => {
   const { emailBranding, language } = previewBody.parse(req.body);

@@ -398,6 +398,7 @@ ul.plain { margin: 0; padding-left: 16px; }
 
 /* Knowledge: live prices from the booking system */
 .live-prices { margin-bottom: 16px; border-left: 3px solid var(--brand); }
+.conflicts { margin-bottom: 16px; border-left: 3px solid var(--warn); } .conflicts summary { cursor: pointer; font-weight: 650; } .conflicts ul { margin: 8px 0 0; padding-inline-start: 18px; } .conflicts li + li { margin-top: 6px; }
 .live-prices h3 { margin: 0 0 2px; }
 .live-prices .row { align-items: flex-start; gap: 12px; flex-wrap: wrap; }
 .price-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 4px; }

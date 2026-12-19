@@ -12,6 +12,7 @@ export default function Knowledge({ initialQuery = '', newFact = null }) {
   const { t } = useI18n();
   const [items, setItems] = useState([]);
   const [prices, setPrices] = useState(null);
+  const [conflicts, setConflicts] = useState([]); // where the website contradicts itself
   const [form, setForm] = useState({ ...EMPTY, title: newFact?.title ?? '' });
   const [gapIds, setGapIds] = useState(newFact?.gapIds ?? []);
   const [editing, setEditing] = useState(null); // { id, live }
@@ -29,7 +30,7 @@ export default function Knowledge({ initialQuery = '', newFact = null }) {
 
   const load = () => api('/knowledge').then(setItems).catch((e) => setError(e.message));
   const loadPrices = () => api('/knowledge/prices').then(setPrices).catch(() => setPrices(null));
-  useEffect(() => { load(); loadPrices(); if (newFact) contentRef.current?.focus(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); loadPrices(); api('/knowledge/conflicts').then(setConflicts).catch(() => {}); if (newFact) contentRef.current?.focus(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function save(e) {
     e.preventDefault(); setError('');
@@ -63,6 +64,13 @@ export default function Knowledge({ initialQuery = '', newFact = null }) {
       <p className="muted">{t('kb.intro')}</p>
       <p className="muted small">🌐 {t('kb.multilingual')}</p>
       {prices?.enabled && <LivePrices prices={prices} onSynced={(s) => { setPrices(s); load(); }} onInsert={insertCode} />}
+      {conflicts.length > 0 && (
+        <details className="card conflicts">
+          <summary>{t('kb.conflicts.title', { n: conflicts.length })}</summary>
+          <p className="muted small">{t('kb.conflicts.help')}</p>
+          <ul>{conflicts.map((c) => <li key={c} dir="auto">{c}</li>)}</ul>
+        </details>
+      )}
       <div className="grid2">
         <form className="card" onSubmit={save}>
           <h3>{editing ? t('kb.editItem') : t('kb.addItem')}</h3>

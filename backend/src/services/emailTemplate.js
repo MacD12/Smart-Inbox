@@ -64,7 +64,7 @@ function headingOf(line) {
 }
 
 const ITEM = /^\s{0,3}(?:[-•*–]|(\d{1,2})[.)])\s+(.+)$/;
-const PRICE = /^((?:from\s+)?(?:[$€£]\s?|(?:USD|LKR|Rs\.?)\s?)\d[\d,]*(?:\.\d+)?|(?:from\s+)?\d[\d,]*(?:\.\d+)?\s?(?:USD|LKR))(.*)$/i;
+const PRICE = /^((?:from\s+)?(?:[$€£]\s?|(?:USD|EUR|LKR|Rs\.?)\s?)\d[\d,]*(?:\.\d+)?|(?:from\s+)?\d[\d,]*(?:\.\d+)?\s?(?:USD|EUR|LKR|€))(.*)$/i;
 const ON_REQUEST = /^(price on request|on request|free)\b(.*)$/i;
 
 /** "SURF RELAX: $55 per night (1 lesson a day)" -> name, amount, unit and any extra details. */
@@ -84,7 +84,7 @@ function priceItem(text) {
   if (bracket) { extra.push(bracket[1]); rest = bracket[2]; }
   if (rest) extra.push(rest.replace(/\.$/, ''));
   const onRequest = ON_REQUEST.test(value);
-  return { name: m[1].trim(), amount: onRequest ? p[1].trim() : p[1].replace(/\s+/g, ''), unit, onRequest, extra };
+  return { name: m[1].trim(), amount: onRequest ? p[1].trim() : p[1].replace(/([$€£])\s+(?=\d)/g, '$1').trim(), unit, onRequest, extra };
 }
 
 /** Text -> blocks: text paragraphs, headings, and lists (whose items may carry indented detail lines). */
@@ -261,7 +261,7 @@ export function renderEmail({ body, branding, language = 'en', fallbackName = ''
   // ---- HTML ----
   const font = "font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;";
   const logo = b.logoUrl
-    ? `<td width="52" valign="middle" style="padding-right:14px;"><img src="${esc(b.logoUrl)}" width="52" height="52" alt="${esc(b.brandName)}" style="display:block;border:0;width:52px;height:52px;border-radius:50%;"></td>`
+    ? `<td valign="middle" style="padding-right:14px;"><img src="${esc(b.logoUrl)}" height="52" alt="${esc(b.brandName)}" style="display:block;border:0;width:auto;height:52px;max-width:180px;"></td>`
     : '';
   // One contact per line (label | link): stays tidy on phones, where a single long line would wrap.
   const contactHtml = contacts.length ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="${font}font-size:13px;line-height:1.5;">${contacts.map((c) => (

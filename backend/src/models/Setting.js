@@ -51,6 +51,8 @@ const settingSchema = new mongoose.Schema(
       address: { type: String, default: '' },
       footerNote: { type: String, default: '' },
     },
+    // Where the business's website contradicts itself, for the owner to correct (Knowledge page).
+    websiteConflicts: { type: [String], default: [] },
     // Last good price list from PRICES_URL: { url, fetchedAt, lastTriedAt, error, items } (see services/priceSync.js).
     livePrices: { type: mongoose.Schema.Types.Mixed, default: undefined },
     // Send the away message automatically outside business hours (off = never send it).

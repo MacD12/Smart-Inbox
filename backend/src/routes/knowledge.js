@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { KnowledgeItem } from '../models/index.js';
+import { KnowledgeItem, Setting } from '../models/index.js';
 import { asyncHandler } from '../middleware/auth.js';
 import { PRICE_SOURCE, expandPrices, getPriceItems, getPriceStatus, priceTokenError, syncPrices } from '../services/priceSync.js';
 
@@ -21,6 +21,8 @@ r.get('/', asyncHandler(async (_req, res) => {
   const [items, prices] = await Promise.all([KnowledgeItem.find().sort({ section: 1, title: 1 }).lean(), getPriceItems()]);
   res.json(items.map((k) => ({ ...k, preview: k.content.includes('{{') ? expandPrices(k.content, prices) : null })));
 }));
+
+r.get('/conflicts', asyncHandler(async (_req, res) => res.json((await Setting.get()).websiteConflicts)));
 
 // ---- Live prices (PRICES_URL) ----
 r.get('/prices', asyncHandler(async (_req, res) => res.json(await getPriceStatus())));

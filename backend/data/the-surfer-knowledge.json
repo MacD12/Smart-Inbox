@@ -1,0 +1,597 @@
+{
+  "source": "website-thesurfer",
+  "business": {
+    "name": "The Surfer",
+    "website": "https://www.thesurferweligama.com",
+    "email": "info@thesurferweligama.com",
+    "instagram": "https://www.instagram.com/thesurfer_srilanka/",
+    "facebook": "https://www.facebook.com/Thesurferweligama/",
+    "logoUrl": "https://www.thesurferweligama.com/logo.png",
+    "logoUrlFooter": "https://www.thesurferweligama.com/logo1.png",
+    "bookingUrl": "https://www.thesurferweligama.com/book-now",
+    "ratesUrl": "https://www.thesurferweligama.com/en/rates",
+    "timezone": "Asia/Colombo",
+    "currency": "EUR",
+    "sourceNote": "Every fact below comes from thesurferweligama.com (home, rates, FAQ, beach-camp, ts2-camp, soul-surfer, srilanka, contact, terms), read on 19 December 2026. Items with handoff=true are not on the website or the website contradicts itself: the owner must confirm them before handoff is switched off."
+  },
+  "items": [
+    {
+      "section": "About The Surfer",
+      "title": "Who we are",
+      "tags": [
+        "about",
+        "who",
+        "owner",
+        "camp",
+        "the surfer"
+      ],
+      "handoff": false,
+      "content": "The Surfer is a surf camp in Weligama on the south coast of Sri Lanka, fully owned by a local surfer born and raised in Weligama, with 10+ years of surf hospitality. We have three camps in Weligama (The Surfer Beach Camp, TS2 Camp and Soul Surfer Camp) and one partner camp in Morocco (The Surfer SurfStyle in Tamraght). We teach all levels, from complete beginners to advanced surfers."
+    },
+    {
+      "section": "About The Surfer",
+      "title": "Reviews and awards",
+      "tags": [
+        "reviews",
+        "rating",
+        "tripadvisor",
+        "google",
+        "awards",
+        "best"
+      ],
+      "handoff": false,
+      "content": "The Surfer is rated 4.9 out of 5 from more than 1,600 guest reviews on Google and Tripadvisor, and has won the Tripadvisor Travelers' Choice award six times: 2018, 2021, 2022, 2023, 2024 and 2025."
+    },
+    {
+      "section": "Camps",
+      "title": "Our three camps in Weligama: which one to choose",
+      "tags": [
+        "camps",
+        "difference",
+        "which camp",
+        "beach camp",
+        "ts2",
+        "soul surfer",
+        "compare"
+      ],
+      "handoff": false,
+      "content": "The Surfer Beach Camp is our original flagship camp, directly on Weligama Bay, with a swimming pool and ensuite rooms. TS2 Camp is our budget option, about a 5-minute ride from Beach Camp, with simple air-conditioned ensuite rooms; TS2 guests have lessons, yoga, dinners and events at Beach Camp. Soul Surfer Camp is our brand-new boutique camp about 100 m from the beach, with a rooftop infinity pool and a sea-view rooftop restaurant; it runs its own daily surf sessions and joins the signature boat parties, pool parties and social nights. Weekly packages start at 290 EUR at TS2 and 390 EUR at Beach Camp or Soul Surfer."
+    },
+    {
+      "section": "Camps",
+      "title": "The Surfer Beach Camp",
+      "tags": [
+        "beach camp",
+        "pool",
+        "beachfront",
+        "rooms",
+        "facilities",
+        "address"
+      ],
+      "handoff": false,
+      "content": "The Surfer Beach Camp is directly on Weligama Bay: you walk from your room to the water in under a minute. Address: No 65, Wadana Watta, Pelena, Weligama 81700, Sri Lanka. Facilities: swimming pool with a beanbag deck, restaurant under a thatched roof, rooftop yoga, live music nights, garden deck, lawn, hammocks, direct beach access, a beach bonfire area and Wi-Fi. Rooms: mixed dormitory, private single, private double/twin and private triple rooms, all ensuite. Typical day: 06:30 sunrise yoga and breakfast, a small-group surf lesson in the morning, free time from 13:00, social activities from 18:30 (game nights, quizzes, karaoke, theme dinners, movie nights)."
+    },
+    {
+      "section": "Camps",
+      "title": "TS2 Camp",
+      "tags": [
+        "ts2",
+        "budget",
+        "cheap",
+        "cheapest",
+        "rooms",
+        "address",
+        "transport"
+      ],
+      "handoff": false,
+      "content": "TS2 Camp is our budget-friendly camp at No 176/12, 3rd Lane, Paranakade, Weligama 81700, about 200 m from the other side of Weligama beach and about a 5-minute ride (or about 20 minutes' walk) from Beach Camp. Rooms are simple, with air conditioning and a hot-water ensuite bathroom: mixed dormitory, private single, private double/twin and private triple. There is an open-air terrace and a shared living room. TS2 is accommodation only: surf lessons, yoga, meals and events all take place at Beach Camp, and TS2 guests receive LKR 1,000 per room or dorm bed per day toward a tuk-tuk or scooter taxi between the camps. The surf lessons are the same as at Beach Camp: same instructors, beach, boards and group size."
+    },
+    {
+      "section": "Camps",
+      "title": "Soul Surfer Camp",
+      "tags": [
+        "soul surfer",
+        "boutique",
+        "rooftop",
+        "infinity pool",
+        "new camp",
+        "address"
+      ],
+      "handoff": false,
+      "content": "Soul Surfer Camp is our brand-new boutique camp at No 140/13, 3rd Lane, Paranakade, Weligama 81700, about 100 m from the beach and 5 to 10 minutes' walk from the town centre. It has a rooftop infinity pool with a panoramic sea view, a rooftop restaurant with sea view and a rooftop yoga area. Rooms are brand new, all ensuite: mixed dormitory, private single and private double/twin. There are no triple rooms at Soul Surfer. Soul Surfer runs its own daily surf sessions and social activities, and its guests can join selected Beach Camp events such as boat parties, pool parties and special social nights."
+    },
+    {
+      "section": "Prices",
+      "title": "Prices: The Surfer Beach Camp (2026)",
+      "tags": [
+        "price",
+        "prices",
+        "rates",
+        "cost",
+        "how much",
+        "beach camp",
+        "per week"
+      ],
+      "handoff": false,
+      "content": "Beach Camp prices per person for 7 nights, in EUR (Moderate Surf / Surf and Yoga / Full Surf):\n- Mixed dormitory bed: 390 / 450 / 490\n- Private single room: 690 / 750 / 790\n- Private double/twin room, per person: 490 / 550 / 590\n- Private triple room, per person: 450 / 500 / 550\nFlights, visa and lunches are not included. Full rates: https://www.thesurferweligama.com/en/rates"
+    },
+    {
+      "section": "Prices",
+      "title": "Prices: TS2 Camp (2026)",
+      "tags": [
+        "price",
+        "prices",
+        "rates",
+        "cost",
+        "how much",
+        "ts2",
+        "cheapest",
+        "per week"
+      ],
+      "handoff": false,
+      "content": "TS2 Camp prices per person for 7 nights, in EUR (Moderate Surf / Surf and Yoga / Full Surf):\n- Mixed dormitory bed: 290 / 350 / 390\n- Private single room: 390 / 450 / 490\n- Private double/twin room, per person: 290 / 350 / 390\n- Private triple room, per person: 290 / 350 / 390\nTS2 guests also receive LKR 1,000 per room or dorm bed per day for transport to Beach Camp. Flights, visa and lunches are not included."
+    },
+    {
+      "section": "Prices",
+      "title": "Prices: Soul Surfer Camp (2026)",
+      "tags": [
+        "price",
+        "prices",
+        "rates",
+        "cost",
+        "how much",
+        "soul surfer",
+        "per week"
+      ],
+      "handoff": false,
+      "content": "Soul Surfer Camp prices per person for 7 nights, in EUR (Moderate Surf / Surf and Yoga / Full Surf):\n- Mixed dormitory bed: 390 / 450 / 490\n- Private single room: 790 / 850 / 890\n- Private double/twin room, per person: 590 / 650 / 690\nThere are no triple rooms at Soul Surfer. Flights, visa and lunches are not included."
+    },
+    {
+      "section": "Prices",
+      "title": "Cheapest option and price range",
+      "tags": [
+        "cheapest",
+        "budget",
+        "from",
+        "starting price",
+        "price range",
+        "all packages"
+      ],
+      "handoff": false,
+      "content": "A 7-night surf camp week starts at 290 EUR per person (TS2 Camp, dorm or shared room, Moderate Surf). At Beach Camp and Soul Surfer Camp a week starts at 390 EUR (dorm bed, Moderate Surf). The most expensive option is a private single room on Full Surf: 790 EUR at Beach Camp and 890 EUR at Soul Surfer. Every week includes accommodation, breakfast daily, dinner every day except Sunday, surf lessons, surf theory, video analysis, yoga and the social programme."
+    },
+    {
+      "section": "Packages",
+      "title": "The three surf packages",
+      "tags": [
+        "packages",
+        "package",
+        "moderate surf",
+        "full surf",
+        "surf and yoga",
+        "lessons per week",
+        "difference"
+      ],
+      "handoff": false,
+      "content": "All three packages are 7 nights and are the same at Beach Camp, TS2 and Soul Surfer:\n- Moderate Surf / Guiding: 6 surf lessons or guiding sessions per week and 2 yoga sessions.\n- Surf and Yoga: 6 surf lessons or guiding sessions per week and yoga every day, at sunrise or sunset.\n- Full Surf (most popular): 11 surf lessons or guiding sessions per week and 2 yoga sessions.\nEvery package suits beginners, intermediate and advanced surfers."
+    },
+    {
+      "section": "Packages",
+      "title": "What is included in every package",
+      "tags": [
+        "included",
+        "what's included",
+        "inclusive",
+        "meals",
+        "breakfast",
+        "dinner",
+        "board",
+        "extra cost",
+        "not included"
+      ],
+      "handoff": false,
+      "content": "Every weekly package includes: 7 nights' accommodation, breakfast every day, dinner every day except Sunday, surf lessons with ISA-certified instructors (6 or 11 per week depending on the package), surf theory classes, video analysis, yoga, daily social activities, free transport to the surf spots, and a surfboard and rash guard for your lessons. Not included: flights, visa, lunches and Sunday dinner."
+    },
+    {
+      "section": "Surf lessons",
+      "title": "Surf lessons, instructors and group size",
+      "tags": [
+        "lessons",
+        "instructor",
+        "teacher",
+        "coach",
+        "isa",
+        "group size",
+        "video analysis",
+        "theory"
+      ],
+      "handoff": false,
+      "content": "Lessons are taught by ISA-certified instructors, a mix of local and international coaches. Groups are capped at 6 students per instructor. Every package includes surf theory classes and video analysis: sessions can be filmed and you review the footage with your coach. Instructors surf early to avoid the busiest times, and when the swell suits, boat sessions go to the outer reefs."
+    },
+    {
+      "section": "Surf lessons",
+      "title": "Beginners and complete beginners",
+      "tags": [
+        "beginner",
+        "first time",
+        "never surfed",
+        "learn",
+        "complete beginner",
+        "easy"
+      ],
+      "handoff": false,
+      "content": "Yes, Weligama is one of the best places to learn. Weligama Bay is a 2 km sandy beach break with a gentle, long-rolling wave, no reef, no rocks and no strong currents, and the water is about 28 °C. Beginners use 8 to 9 ft soft-top boards. Lessons start on the sand and then move to waist-deep whitewater, in small groups of at most 6 students per instructor."
+    },
+    {
+      "section": "Surf lessons",
+      "title": "Age: am I too old to learn?",
+      "tags": [
+        "age",
+        "old",
+        "too old",
+        "older",
+        "60"
+      ],
+      "handoff": false,
+      "content": "No. We have taught beginners from their twenties to their sixties. What matters most is basic fitness and confidence in the water. Beginners use soft-top boards in waist-deep water over sand, with no reef or rocks."
+    },
+    {
+      "section": "Surf lessons",
+      "title": "Intermediate and advanced surfers",
+      "tags": [
+        "intermediate",
+        "advanced",
+        "experienced",
+        "guiding",
+        "surf spots",
+        "reef"
+      ],
+      "handoff": false,
+      "content": "We cater for intermediate and advanced surfers too. There are nine to ten surf spots within a 5 to 10 minute tuk-tuk ride of Weligama, and transport to the spots is included. Every package can be taken as lessons or as surf guiding. When the swell suits, boat sessions go to the outer reefs. For more serious training there is also our partner camp in Morocco, The Surfer SurfStyle."
+    },
+    {
+      "section": "Surf lessons",
+      "title": "Do I need a wetsuit or my own board?",
+      "tags": [
+        "wetsuit",
+        "board",
+        "equipment",
+        "what to bring",
+        "rash guard",
+        "sunscreen"
+      ],
+      "handoff": false,
+      "content": "No wetsuit is needed in Sri Lanka: the water is about 28 °C, so board shorts or a swimsuit are enough. A surfboard and rash guard are provided for your lessons. Please bring reef-safe sunscreen."
+    },
+    {
+      "section": "Season and conditions",
+      "title": "Best time to surf in Weligama",
+      "tags": [
+        "season",
+        "best time",
+        "when",
+        "month",
+        "weather",
+        "open",
+        "december",
+        "march",
+        "may",
+        "october"
+      ],
+      "handoff": false,
+      "content": "The surf season on the south coast is October to April, and our Sri Lanka camps open on 1 October. December to March is the most consistent period and has the fullest camp atmosphere. October, November and late April are quieter, with fewer people in the water; late April has more afternoon onshore wind. From May to September the surf is on the east coast (Arugam Bay)."
+    },
+    {
+      "section": "Season and conditions",
+      "title": "Is it crowded?",
+      "tags": [
+        "crowded",
+        "crowd",
+        "busy",
+        "people in water"
+      ],
+      "handoff": false,
+      "content": "Weligama Bay is more than 2 km long, so there is room to spread out. Our instructors surf early to avoid the busiest times, and when the swell suits, boat sessions go to the outer reefs. October and November are the emptiest months."
+    },
+    {
+      "section": "Season and conditions",
+      "title": "Weligama or Arugam Bay",
+      "tags": [
+        "arugam bay",
+        "east coast",
+        "weligama vs",
+        "where to surf"
+      ],
+      "handoff": false,
+      "content": "From October to April the waves are on the south and west coast, where Weligama is, and that is our season. From May to September the surf moves to the east coast at Arugam Bay. Weligama Bay is especially good for beginners because it is a sandy beach break with no reef."
+    },
+    {
+      "section": "Getting here",
+      "title": "From Colombo airport to Weligama",
+      "tags": [
+        "airport",
+        "colombo",
+        "transfer",
+        "how to get",
+        "taxi",
+        "train",
+        "distance"
+      ],
+      "handoff": false,
+      "content": "Weligama is about 150 km from Colombo airport, roughly 2.5 to 3 hours by road on the E01 expressway. We can arrange a private airport transfer for you on request. Other options are a taxi, or a shuttle to Colombo and then the coastal train."
+    },
+    {
+      "section": "Getting here",
+      "title": "Airport transfer price",
+      "tags": [
+        "airport transfer price",
+        "transfer cost",
+        "pickup",
+        "pick up"
+      ],
+      "handoff": true,
+      "content": "We can arrange a private airport transfer from Colombo airport to Weligama on request (about 150 km, 2.5 to 3 hours). The price is not published on our website: a team member will confirm the transfer price for your arrival time."
+    },
+    {
+      "section": "Booking and payment",
+      "title": "How to book",
+      "tags": [
+        "book",
+        "booking",
+        "reserve",
+        "availability",
+        "how to book"
+      ],
+      "handoff": true,
+      "content": "You can book online at https://www.thesurferweligama.com/book-now: choose Sri Lanka or Morocco, your dates and your package. You can also book by email (info@thesurferweligama.com) or WhatsApp. A confirmation email follows your prepayment. A team member checks availability for your dates and confirms your booking."
+    },
+    {
+      "section": "Booking and payment",
+      "title": "Deposit and prepayment",
+      "tags": [
+        "deposit",
+        "prepayment",
+        "pay",
+        "payment",
+        "advance"
+      ],
+      "handoff": true,
+      "content": "A 25% prepayment secures your booking; in some high-season periods we may ask for 25% to 100% before check-in. It is refundable if you cancel more than 30 days before check-in, except in high season and for stays from 20 December to 5 January. A team member will confirm what applies to your booking."
+    },
+    {
+      "section": "Booking and payment",
+      "title": "Cancellation and refunds",
+      "tags": [
+        "cancel",
+        "cancellation",
+        "refund",
+        "money back",
+        "no show",
+        "change dates"
+      ],
+      "handoff": true,
+      "content": "Our booking terms: if you cancel more than 30 days before check-in, the 25% prepayment is refundable. Stays from 20 December to 5 January are not refundable. For high-season and certain other periods there is no refund, and the full booking amount may be charged for a cancellation or no-show. A team member will look at your booking and confirm what applies to you."
+    },
+    {
+      "section": "Policies",
+      "title": "Swimming, health and safety",
+      "tags": [
+        "swim",
+        "can't swim",
+        "health",
+        "medical",
+        "injury",
+        "safety",
+        "insurance",
+        "liability"
+      ],
+      "handoff": true,
+      "content": "Our terms say guests must be able to swim, and that you declare you have no medical condition that could prevent you from taking part (for example epilepsy, asthma or a heart condition). The Surfer is not liable for injuries during lessons, and no refund is due if a medical condition or accident stops you from finishing the course. We recommend travel insurance that covers surfing. A team member will happily answer any health or safety question personally."
+    },
+    {
+      "section": "Policies",
+      "title": "Your belongings",
+      "tags": [
+        "belongings",
+        "valuables",
+        "lost",
+        "stolen",
+        "safe"
+      ],
+      "handoff": false,
+      "content": "Each guest is responsible for their own belongings; The Surfer cannot accept responsibility for loss or damage, so please keep valuables with you."
+    },
+    {
+      "section": "Camp life",
+      "title": "Solo travellers and social life",
+      "tags": [
+        "solo",
+        "alone",
+        "single traveller",
+        "social",
+        "make friends",
+        "party",
+        "events"
+      ],
+      "handoff": false,
+      "content": "Yes, The Surfer is great for solo travellers: most of our guests arrive alone. Shared dinners, small surf groups, yoga and daily social activities make it easy to meet people: game nights, quizzes, karaoke, theme dinners, movie nights, our legendary sunset boat party, pool parties, and day trips to Galle and Mirissa. Dorm beds are the cheapest and most social option."
+    },
+    {
+      "section": "Camp life",
+      "title": "Excursions and extras",
+      "tags": [
+        "excursion",
+        "trip",
+        "whale watching",
+        "galle",
+        "tea",
+        "mirissa",
+        "boat party",
+        "day trip"
+      ],
+      "handoff": true,
+      "content": "We can arrange whale watching in Mirissa, boat trips including our sunset boat party, and day trips to Galle and the tea plantations. Prices and dates for these extras are not on our website: a team member will confirm them for your stay."
+    },
+    {
+      "section": "Camp life",
+      "title": "Non-surfers",
+      "tags": [
+        "non surfer",
+        "partner",
+        "friend",
+        "don't surf",
+        "yoga only"
+      ],
+      "handoff": true,
+      "content": "Non-surfers are welcome at our camps and can enjoy yoga, the pool, the beach and the social programme. A non-surfer price is not published on our website, so a team member will send you an offer."
+    },
+    {
+      "section": "Morocco",
+      "title": "The Surfer SurfStyle Camp in Morocco",
+      "tags": [
+        "morocco",
+        "tamraght",
+        "taghazout",
+        "agadir",
+        "surfstyle",
+        "partner camp"
+      ],
+      "handoff": true,
+      "content": "The Surfer SurfStyle is our partner camp in Tamraght, Morocco, north of Agadir and a few minutes from Taghazout, near breaks such as Anchor Point and Banana Beach. It includes 7 nights in a shared or private room with daily cleaning, breakfast, packed lunch, afternoon snack and Moroccan dinner plus one BBQ night, six days of coaching, surfboard and wetsuit hire, daily transport to the surf, one local day trip (for example Paradise Valley), unlimited drinking water, Wi-Fi, transfers from Agadir airport (AGA) or the bus station, and a 24/7 team. It suits beginners to intermediates. A wetsuit is needed all year in Morocco, and hire is included. A team member will confirm what is included in your package."
+    },
+    {
+      "section": "Morocco",
+      "title": "Prices: SurfStyle Camp Morocco",
+      "tags": [
+        "morocco price",
+        "morocco",
+        "surfstyle price",
+        "tamraght price"
+      ],
+      "handoff": true,
+      "content": "SurfStyle Camp Morocco prices per person per week, in EUR (Surf Guiding / Yoga and Surf / Surf Coaching):\n- Shared room (up to 3 guests): 480 / 598 / 510\n- Double room: 490 / 600 / 510\n- Single room: 700 / 800 / 750\nPeak-season surcharges may apply. A team member will confirm the price for your dates."
+    },
+    {
+      "section": "Contact",
+      "title": "Contact us",
+      "tags": [
+        "contact",
+        "email",
+        "instagram",
+        "facebook",
+        "address",
+        "location",
+        "where"
+      ],
+      "handoff": false,
+      "content": "Email: info@thesurferweligama.com. We answer enquiries within 24 hours. Instagram: instagram.com/thesurfer_srilanka. Facebook: facebook.com/Thesurferweligama. All three Sri Lanka camps are in Weligama, Southern Province: Beach Camp at No 65, Wadana Watta, Pelena; TS2 at No 176/12, 3rd Lane, Paranakade; Soul Surfer at No 140/13, 3rd Lane, Paranakade (postcode 81700)."
+    },
+    {
+      "section": "To confirm with the owner",
+      "title": "Check-in, check-out and arrival day",
+      "tags": [
+        "check in",
+        "check-in",
+        "check out",
+        "arrival",
+        "arrive",
+        "departure",
+        "late arrival",
+        "early check in"
+      ],
+      "handoff": true,
+      "content": "Check-in and check-out times and arrival days are not on our website. A team member will confirm them for your booking."
+    },
+    {
+      "section": "To confirm with the owner",
+      "title": "Shorter stays, extra nights and single lessons",
+      "tags": [
+        "extra night",
+        "fewer nights",
+        "3 nights",
+        "short stay",
+        "single lesson",
+        "one lesson",
+        "day price",
+        "board rental",
+        "rent a board"
+      ],
+      "handoff": true,
+      "content": "Our published packages are 7 nights. Prices for extra nights, shorter stays, single surf lessons and board rental are not on our website: a team member will send you an offer."
+    },
+    {
+      "section": "To confirm with the owner",
+      "title": "Children and families",
+      "tags": [
+        "child",
+        "children",
+        "kid",
+        "kids",
+        "family",
+        "daughter",
+        "son",
+        "minimum age"
+      ],
+      "handoff": true,
+      "content": "A minimum age and prices for children are not published on our website. A team member will confirm what we can offer for your family."
+    },
+    {
+      "section": "To confirm with the owner",
+      "title": "Food: lunch, vegetarian, vegan and allergies",
+      "tags": [
+        "food",
+        "vegetarian",
+        "vegan",
+        "allergy",
+        "gluten",
+        "diet",
+        "lunch"
+      ],
+      "handoff": true,
+      "content": "Breakfast every day and dinner every day except Sunday are included; lunch is not. Dietary options such as vegetarian, vegan or allergies are not described on our website: a team member will confirm what our kitchen can do for you."
+    },
+    {
+      "section": "To confirm with the owner",
+      "title": "Payment methods",
+      "tags": [
+        "card",
+        "credit card",
+        "cash",
+        "bank transfer",
+        "paypal",
+        "how to pay",
+        "payment method"
+      ],
+      "handoff": true,
+      "content": "The payment methods we accept and when the balance is due are not on our website. A team member will confirm how to pay."
+    },
+    {
+      "section": "To confirm with the owner",
+      "title": "Wi-Fi, laundry and room facilities",
+      "tags": [
+        "wifi",
+        "wi-fi",
+        "internet",
+        "laundry",
+        "air conditioning",
+        "ac",
+        "towels",
+        "work",
+        "remote work"
+      ],
+      "handoff": true,
+      "content": "Beach Camp has Wi-Fi and air-conditioned ensuite rooms, and TS2 rooms have air conditioning and hot water. Wi-Fi at TS2 and Soul Surfer, air conditioning at Soul Surfer, laundry and towels are not described on our website: a team member will confirm."
+    }
+  ],
+  "websiteConflicts": [
+    "Dormitory size: camp pages say 'up to 5 guests', the rates table says 'max 6'. The knowledge items avoid a number for Beach Camp and TS2.",
+    "Lessons: the Beach Camp page FAQ says 'two guided surf sessions per day Monday to Saturday', the package table says 6 or 11 lessons per week. The knowledge items use 6 or 11 per week.",
+    "Soul Surfer: the FAQ says all three camps share one surf school and instructors; the Soul Surfer page says it runs its own surf sessions. The knowledge items say Soul Surfer runs its own sessions.",
+    "Activities page has no schedule or prices; boat party price and day are unknown.",
+    "Soul Surfer dormitory: the camp page says 'up to 6 guests' while the Beach Camp page says 5 and the rates table says 6 for every camp. Please publish one clear number per camp. The Soul Surfer item no longer gives a number either.",
+    "Cancellation: the contact page says there is no refund for stays from 20 December to 5 January. The terms page does not give these dates, it only says 'high-season dates and certain other periods'.",
+    "Deposit: the contact page and the terms call the 25% prepayment 'non-refundable', but the terms also say it is refundable when the guest cancels more than 30 days before check-in.",
+    "Morocco (SurfStyle): the rates page says pick-up from Agadir airport is included, and below the prices it says they exclude airport transfers. Wetsuit hire is listed for Yoga & Surf and Surf Coaching, but not for Surf Guiding.",
+    "Prepayment in high season: the terms page says it can be between 25% and 100% before check-in for certain periods, the contact page only says 25%. Please say clearly for which dates more than 25% is asked."
+  ]
+}

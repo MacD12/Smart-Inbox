@@ -156,8 +156,9 @@ async function loadCache() {
   return cache;
 }
 
-/** The last good price list (from memory, else from the database). */
+/** The last good price list (from memory, else from the database). Without PRICES_URL there is none, also not an old one. */
 export async function getPriceItems() {
+  if (!config.prices.url) return [];
   return (await loadCache()).items || [];
 }
 
