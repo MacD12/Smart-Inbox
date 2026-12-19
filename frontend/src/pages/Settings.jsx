@@ -10,8 +10,8 @@ const AUTO_OK = ['faq', 'lead', 'support', 'project_update', 'other']; // compla
 
 // Languages offered for the default reply language and away-message translations.
 // Claude replies in any language; this list only drives these two settings.
-const REPLY_LANGUAGES = ['en', 'si', 'ta', 'hi', 'de', 'fr', 'es', 'it', 'nl', 'ru', 'zh', 'ja', 'ko', 'ar'];
-const AWAY_DEFAULTS = ['si', 'ta']; // always shown as translation rows
+const REPLY_LANGUAGES = ['en', 'de', 'si', 'ta', 'hi', 'fr', 'es', 'it', 'nl', 'ru', 'zh', 'ja', 'ko', 'ar'];
+const AWAY_DEFAULTS = ['de', 'si', 'ta']; // always shown as translation rows
 
 export default function Settings() {
   const { t, locale, weekday, languageName } = useI18n();

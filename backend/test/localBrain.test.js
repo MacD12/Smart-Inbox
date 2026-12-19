@@ -105,7 +105,7 @@ test('readiness: at least 30 samples and at least 95% agreement, never for compl
   const ready = (n, agreed, over) => computeReadiness({ calls: samples(n, agreed, over) })[0].ready;
   assert.deepEqual([ready(29, 29), ready(30, 30), ready(40, 38), ready(40, 37), ready(1000, 949)], [false, true, true, false, false]);
   assert.deepEqual(['complaint', 'payment'].map((category) => ready(50, 50, { category })), [false, false]);
-  assert.deepEqual(['si', 'ta', 'singlish', 'de'].map((language) => ready(50, 50, { language })), [true, true, false, false]);
+  assert.deepEqual(['de', 'si', 'ta', 'singlish', 'fr'].map((language) => ready(50, 50, { language })), [true, true, true, false, false]);
   const rows = computeReadiness({ calls: [...samples(3, 3, { category: 'spam' }), ...samples(5, 1), ...samples(2, 2, { language: 'si' })], ticked: ['faq:en'] });
   assert.deepEqual(rows.map((r) => [r.key, r.samples, r.agreed, r.ticked]), [['faq:en', 5, 1, true], ['spam:en', 3, 3, false], ['faq:si', 2, 2, false]]);
 });

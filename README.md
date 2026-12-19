@@ -120,7 +120,8 @@ Open http://localhost:4000.
 ### Run it as a background service (Windows, pm2)
 
 [pm2](https://pm2.keymetrics.io) keeps one copy running, starts it again after a crash, and needs no open window. The service
-runs the API, reads the mailbox and serves the dashboard, all on http://localhost:4000. It uses the MongoDB on this computer.
+runs the API, reads the mailbox and serves the dashboard, all on http://localhost:4000. The database is the one in `MONGODB_URI` (MongoDB
+on this computer, or MongoDB Atlas). When the database cannot be reached, the server waits and tries again every few seconds.
 
 ```powershell
 npm install -g pm2

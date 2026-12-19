@@ -13,17 +13,19 @@
  */
 
 const SIGN_OFFS = {
+  de: 'Viele Grüße',
   si: 'සුභ පැතුම් සමඟ,',
   ta: 'அன்புடன்,',
 };
 const BOOK_LABELS = {
   en: 'View packages and book online',
+  de: 'Pakete ansehen und online buchen',
   si: 'පැකේජ බලා online වෙන්කරවා ගන්න',
   ta: 'தொகுப்புகளைப் பார்த்து ஆன்லைனில் முன்பதிவு செய்யுங்கள்',
 };
 
 // A sign-off written into the reply itself ("Best regards,\nX team") is removed: the signature adds one.
-const SIGN_OFF_LINE = /^(best|kind|warm|warmest)?\s*regards,?$|^(many )?thanks,?$|^thank you,?$|^cheers,?$|^sincerely,?$|^yours sincerely,?$|^සුභ පැතුම් සමඟ,?$|^அன்புடன்,?$/i;
+const SIGN_OFF_LINE = /^(best|kind|warm|warmest)?\s*regards,?$|^(many )?thanks,?$|^thank you,?$|^cheers,?$|^sincerely,?$|^yours sincerely,?$|^(viele|liebe|beste|herzliche|sonnige|schöne) grüße,?$|^mit freundlichen grüßen,?$|^(lg|vg),?$|^සුභ පැතුම් සමඟ,?$|^அன்புடன்,?$/i;
 
 export function stripSignOff(body = '') {
   const lines = body.replace(/\s+$/, '').split('\n');
@@ -56,16 +58,16 @@ function tint(hex, amount) {
 // Reading the reply text into blocks
 // ---------------------------------------------------------------------------
 
-/** "SURF + STAY (minimum 3 nights):" -> { title: 'SURF + STAY', note: 'minimum 3 nights' }. Only ASCII capitals count. */
+/** "SURF + STAY (minimum 3 nights):" -> { title: 'SURF + STAY', note: 'minimum 3 nights' }. Only Latin capitals count. */
 function headingOf(line) {
-  const m = line.match(/^([A-Z0-9][A-Z0-9 +&/'’.,·!-]{1,58}?)\s*(?:\(([^()]{1,60})\))?\s*:?$/);
-  if (!m || !/[A-Z]{3}/.test(m[1])) return null;
+  const m = line.match(/^([A-Z0-9ÄÖÜ][A-Z0-9ÄÖÜ +&/'’.,·!-]{1,58}?)\s*(?:\(([^()]{1,60})\))?\s*:?$/);
+  if (!m || !/[A-ZÄÖÜ]{3}/.test(m[1])) return null;
   return { title: m[1].trim().replace(/[:,]$/, ''), note: m[2]?.trim() || '' };
 }
 
 const ITEM = /^\s{0,3}(?:[-•*–]|(\d{1,2})[.)])\s+(.+)$/;
-const PRICE = /^((?:from\s+)?(?:[$€£]\s?|(?:USD|EUR|LKR|Rs\.?)\s?)\d[\d,]*(?:\.\d+)?|(?:from\s+)?\d[\d,]*(?:\.\d+)?\s?(?:USD|EUR|LKR|€))(.*)$/i;
-const ON_REQUEST = /^(price on request|on request|free)\b(.*)$/i;
+const PRICE = /^((?:(?:from|ab)\s+)?(?:[$€£]\s?|(?:USD|EUR|LKR|Rs\.?)\s?)\d[\d,]*(?:\.\d+)?|(?:(?:from|ab)\s+)?\d[\d,]*(?:\.\d+)?\s?(?:USD|EUR|LKR|€))(.*)$/i;
+const ON_REQUEST = /^(price on request|on request|free|preis auf anfrage|auf anfrage|kostenlos)\b(.*)$/i;
 
 /** "SURF RELAX: $55 per night (1 lesson a day)" -> name, amount, unit and any extra details. */
 function priceItem(text) {
@@ -233,6 +235,8 @@ export function renderEmail({ body, branding, language = 'en', fallbackName = ''
 
   const content = stripSignOff(body);
   const signOff = SIGN_OFFS[language] || b.signOff;
+  // "The Surfer Team" -> "Dein The Surfer Team" in German; a name the team chose itself stays as it is.
+  const signature = language === 'de' && [`The ${b.brandName} Team`, `${b.brandName} Team`].includes(b.signatureName) ? `Dein ${b.brandName} Team` : b.signatureName;
   const contacts = [
     b.phone && { label: waUrl(b.phone) ? 'WhatsApp' : 'Phone', text: b.phone, href: waUrl(b.phone) || `tel:${b.phone.replace(/[^\d+]/g, '')}` },
     b.email && { label: 'Email', text: b.email, href: `mailto:${b.email}` },
@@ -250,8 +254,8 @@ export function renderEmail({ body, branding, language = 'en', fallbackName = ''
     ...(book ? ['', `${book.label}: ${book.href}`] : []),
     '',
     signOff,
-    b.signatureName,
-    ...(b.brandName && b.brandName !== b.signatureName ? [b.brandName] : []),
+    signature,
+    ...(b.brandName && b.brandName !== signature ? [b.brandName] : []),
     ...(b.tagline ? [b.tagline] : []),
     '',
     ...contacts.map((c) => `${c.label}: ${c.text}`),
@@ -299,8 +303,8 @@ ${bodyHtml}
   ${button}
   <tr><td class="si-pad" style="padding:4px 32px 26px 32px;${font}">
     <div style="font-size:15px;color:${INK};">${esc(signOff)}</div>
-    <div style="font-size:15px;font-weight:700;color:${INK};padding-top:6px;">${esc(b.signatureName)}</div>
-    ${b.brandName && b.brandName !== b.signatureName ? `<div style="font-size:13px;color:${b.brandColor};font-weight:600;padding-top:2px;">${esc(b.brandName)}</div>` : ''}
+    <div style="font-size:15px;font-weight:700;color:${INK};padding-top:6px;">${esc(signature)}</div>
+    ${b.brandName && b.brandName !== signature ? `<div style="font-size:13px;color:${b.brandColor};font-weight:600;padding-top:2px;">${esc(b.brandName)}</div>` : ''}
     <div style="height:2px;width:56px;background:${b.accentColor};margin:14px 0 12px 0;font-size:0;line-height:0;">&nbsp;</div>
     ${contactHtml}
     ${b.address ? `<div style="font-size:13px;color:#8a8378;padding-top:8px;">${esc(b.address)}</div>` : ''}

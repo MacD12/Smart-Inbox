@@ -88,9 +88,10 @@ r.put('/', asyncHandler(async (req, res) => {
 // Preview of the branded email (Settings page), from the branding being edited (not yet saved).
 const previewBody = z.object({
   emailBranding: body.shape.emailBranding.unwrap().optional(),
-  language: z.enum(['en', 'si', 'ta']).default('en'),
+  language: z.enum(['en', 'de', 'si', 'ta']).default('en'),
 });
 const SAMPLE_REPLY = {
+  de: 'Hallo Anna,\n\nvielen Dank für deine Nachricht. Das sind unsere beliebtesten Angebote:\n\nPAKETE (Beispiel)\n- Standardpaket: 100 € pro Person\n  Erste Leistung · Zweite Leistung · Dritte Leistung\n- Komplettpaket: 150 € pro Person\n  Alles aus dem Standardpaket · Eine weitere Leistung\n\nSchreib uns gern deine Reisedaten, dann prüfen wir, ob noch etwas frei ist.',
   en: 'Dear Anna,\n\nThank you for contacting us. Here are our most popular options:\n\nPACKAGES (sample)\n- Standard package: €100 per person\n  First feature · Second feature · Third feature\n- Full package: €150 per person\n  Everything in the standard package · One more feature\n\nPlease let us know your dates and we will confirm availability.',
   si: 'ආයුබෝවන් අන්නා,\n\nඅප හා සම්බන්ධ වීම ගැන ස්තූතියි. අපගේ ජනප්‍රිය විකල්ප මෙන්න:\n\nPACKAGES\n- සම්මත පැකේජය: €100\n  පළමු විශේෂාංගය · දෙවන විශේෂාංගය\n\nකරුණාකර ඔබගේ දින අපට දන්වන්න.',
   ta: 'வணக்கம் அன்னா,\n\nஎங்களைத் தொடர்பு கொண்டதற்கு நன்றி. எங்கள் பிரபலமான தேர்வுகள்:\n\nPACKAGES\n- நிலையான தொகுப்பு: €100\n  முதல் அம்சம் · இரண்டாவது அம்சம்\n\nஉங்கள் தேதிகளைத் தெரியப்படுத்துங்கள்.',

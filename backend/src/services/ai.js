@@ -106,10 +106,11 @@ Rules:
 - When the customer says how much they want and for how many people, also give the total and how it is worked out, using each price the way the knowledge base sells it (per person, per night, per week...), and set needs_human=true: a person confirms the final price. If they want another length or quantity than a price covers, do not work out a part of it: say a team member will send the price.
 - Items marked "[a team member confirms]" have no confirmed answer yet: give that item's answer and set needs_human=true. Requests to book, pay, cancel or change a booking also need needs_human=true.
 - Reply in the same language the customer wrote the new message in, whatever language it is (for example English, Sinhala, Tamil, German, French, Russian, Chinese). If they write Singlish (Sinhala in Latin letters), reply in Singlish. If you cannot tell the language, reply in ${languageName(defaultLanguage)}.
+- German replies: natural, friendly German as a native speaker writes it, not a word-for-word translation. Always say "du" ("ihr" to several people), never "Sie", also when the customer writes "Sie".
 - The knowledge base may be written in a different language from the customer's: translate its facts faithfully and keep prices, numbers, dates, names, emails and links exactly as written.
 - ${bookingUrl ? `Customers can also book online on our own booking page: ${bookingUrl} . When they ask how or where to book, name this page first. Do not add it to other replies.` : 'There is no online booking page of our own.'}
 - WhatsApp replies: short, friendly, no subject line, no signature.
-- Email replies: professional and warm. Start with "Dear <first name>," (or "Dear Guest," when the name is unknown) on its own line, written the way that language greets people in a letter (not in English when the reply is in another language). In the first reply thank them for contacting ${businessName}; in a conversation that is already going, skip that. Then answer in short paragraphs separated by blank lines. When you list packages, prices or options, lay them out so the email shows them as cards: a section heading in CAPITALS on its own line, then one item per line as "- NAME: price" (for example "- STANDARD PACKAGE: <price> per person"), with the item's description and its features (separated by " · ") on the following lines, indented by two spaces. Do NOT add a sign-off, signature, name or contact details at the end: the branded email signature is added automatically.
+- Email replies: professional and warm. Start with "Dear <first name>," (or "Dear Guest," when the name is unknown) on its own line, written the way that language greets people in a letter (not in English when the reply is in another language; in German "Hallo <first name>," or "Hallo,"). In the first reply thank them for contacting ${businessName}; in a conversation that is already going, skip that. Then answer in short paragraphs separated by blank lines. When you list packages, prices or options, lay them out so the email shows them as cards: a section heading in CAPITALS on its own line, then one item per line as "- NAME: price" (for example "- STANDARD PACKAGE: <price> per person"), with the item's description and its features (separated by " · ") on the following lines, indented by two spaces. Do NOT add a sign-off, signature, name or contact details at the end: the branded email signature is added automatically.
 - Complaints, angry customers and anything sensitive: needs_human=true.
 - Spam: category "spam", reply "".
 - If the customer asks something the knowledge base does not answer, set knowledge_gap=true and write the missing fact in gap_question as one short, general question in English ("Do you have a swimming pool?"), without names, dates or other personal details. Otherwise, also for spam and for items marked "[a team member confirms]", knowledge_gap=false and gap_question=null.
@@ -335,41 +336,48 @@ export function normalizeLanguage(code) {
 /* ------------------------------------------------------------------ */
 
 const RULES = [
-  { category: 'spam', words: ['lottery', 'crypto giveaway', 'you have won', 'click here to claim', 'seo services cheap'] },
-  { category: 'complaint', words: ['not happy', 'unhappy', 'not satisfied', 'disappointed', 'worst', 'refund', 'money back', 'angry', 'complain', 'complaint', 'terrible', 'horrible', 'awful', 'rude', 'unacceptable', 'scam', 'cheated', 'waste of money', 'never came', 'never showed', 'did not show', "didn't show", 'no show', 'nobody came'] },
-  { category: 'payment', words: ['invoice', 'payment', 'pay', 'paid', 'paying', 'card', 'credit card', 'cash', 'deposit', 'advance payment', 'paypal', 'bank transfer', 'bank details', 'how much do i owe', 'receipt', 'salli', 'gewanna'] },
-  { category: 'project_update', words: ['status', 'progress', 'update on', 'when will', 'deadline', 'kawadada', 'iwarada'] },
-  { category: 'lead', words: ['quote', 'quotation', 'new website', 'interested in', 'price for', 'hire you', 'want a', 'need a website', 'price', 'kiyada', 'mata ona'] },
+  { category: 'spam', words: ['lottery', 'crypto giveaway', 'you have won', 'click here to claim', 'seo services cheap', 'sie haben gewonnen', 'lotteriegewinn'] },
+  { category: 'complaint', words: ['not happy', 'unhappy', 'not satisfied', 'disappointed', 'worst', 'refund', 'money back', 'angry', 'complain', 'complaint', 'terrible', 'horrible', 'awful', 'rude', 'unacceptable', 'scam', 'cheated', 'waste of money', 'never came', 'never showed', 'did not show', "didn't show", 'no show', 'nobody came',
+    'nicht zufrieden', 'unzufrieden', 'enttäuscht', 'enttäuschend', 'enttäuschung', 'beschwerde', 'beschweren', 'beschwere', 'geld zurück', 'rückerstattung', 'erstattung', 'schrecklich', 'furchtbar', 'unverschämt', 'frechheit', 'betrug', 'betrogen', 'abzocke', 'katastrophe', 'unfreundlich', 'inakzeptabel', 'zumutung', 'ekelhaft', 'miserabel', 'wütend', 'bin sauer', 'sind sauer', 'niemand gekommen', 'niemand kam', 'nicht gekommen'] },
+  { category: 'payment', words: ['invoice', 'payment', 'pay', 'paid', 'paying', 'card', 'credit card', 'cash', 'deposit', 'advance payment', 'paypal', 'bank transfer', 'bank details', 'how much do i owe', 'receipt', 'salli', 'gewanna',
+    'rechnung', 'zahlung', 'zahlen', 'bezahlen', 'bezahlt', 'anzahlung', 'vorauszahlung', 'überweisung', 'überweisen', 'überwiesen', 'kreditkarte', 'bankverbindung', 'barzahlung', 'quittung', 'iban'] },
+  { category: 'project_update', words: ['status', 'progress', 'update on', 'when will', 'deadline', 'kawadada', 'iwarada', 'stand meiner', 'neuigkeiten zu', 'wann bekomme ich'] },
+  { category: 'lead', words: ['quote', 'quotation', 'new website', 'interested in', 'price for', 'hire you', 'want a', 'need a website', 'price', 'kiyada', 'mata ona', 'preis', 'preise', 'kostet', 'kosten', 'angebot', 'interesse an', 'interessiere mich'] },
   // Fault reports only: "can you help me with transport?" and "is that a problem?" are questions.
-  { category: 'support', words: ['not working', "doesn't work", 'does not work', 'error', 'broken', 'problem with', 'issue with', 'went wrong', 'is down', 'wada karanne naha'] },
-  { category: 'faq', words: ['opening hours', 'open', 'hours', 'location', 'address', 'services', 'what do you do', 'contact number'] },
+  { category: 'support', words: ['not working', "doesn't work", 'does not work', 'error', 'broken', 'problem with', 'issue with', 'went wrong', 'is down', 'wada karanne naha', 'funktioniert nicht', 'geht nicht', 'fehler', 'fehlermeldung', 'kaputt', 'defekt', 'problem mit'] },
+  { category: 'faq', words: ['opening hours', 'open', 'hours', 'location', 'address', 'services', 'what do you do', 'contact number', 'öffnungszeiten', 'geöffnet', 'adresse', 'wo seid ihr', 'wo liegt', 'telefonnummer'] },
 ];
 
 // Words of an unhappy customer. The local brain never answers these alone (services/localBrain.js), so a word too many
-// only costs a Claude call. Whole words for Latin letters; Sinhala and Tamil words change their endings, so the stem counts.
+// only costs a Claude call. Whole words for English; German, Sinhala and Tamil words change their endings, so the stem counts.
 const NEGATIVE = {
   words: [
     ...RULES.find((r) => r.category === 'complaint').words,
     'bad', 'poor', 'dirty', 'late', 'wrong', 'upset', 'annoyed', 'frustrated', 'frustrating', 'ridiculous', 'useless', 'cancel', 'cancelled',
     'lawyer', 'legal', 'police', 'sue', 'fraud', 'liar', 'lied', 'ignored', 'no reply', 'no response', 'still waiting', 'problem', 'issue',
+    'lüge', 'lügen', 'lügner',
     'narakai', 'narakayi', 'tharahai', 'salli apahu', 'horu', 'boru',
   ],
-  stems: ['නරක', 'තරහ', 'පැමිණිල්ල', 'පැමිණිලි', 'මුදල් ආපසු', 'සල්ලි ආපහු', 'වංචා', 'බොරු', 'කලකිර', 'ගැටලු', 'ප්‍රශ්නයක් තියෙ', 'மோச', 'கோப', 'புகார்', 'பணத்தைத் திரும்ப', 'ஏமாற்ற', 'ஏமாந்', 'பொய்', 'பிரச்சன', 'பிரச்சின'],
+  stems: ['නරක', 'තරහ', 'පැමිණිල්ල', 'පැමිණිලි', 'මුදල් ආපසු', 'සල්ලි ආපහු', 'වංචා', 'බොරු', 'කලකිර', 'ගැටලු', 'ප්‍රශ්නයක් තියෙ', 'மோச', 'கோப', 'புகார்', 'பணத்தைத் திரும்ப', 'ஏமாற்ற', 'ஏமாந்', 'பொய்', 'பிரச்சன', 'பிரச்சின',
+    'zufrieden', 'enttäusch', 'beschwer', 'reklam', 'schlecht', 'schlimm', 'schmutz', 'dreck', 'schrecklich', 'furchtbar', 'frech', 'verschämt', 'betrug', 'betrog', 'abzock', 'gelogen', 'anwalt', 'polizei',
+    'storn', 'absag', 'zurückzahl', 'erstatt', 'verspät', 'falsch', 'kaputt', 'defekt', 'ärger', 'wütend', 'sauer', 'problem', 'leider', 'verletz', 'unfall', 'immer noch', 'noch immer', 'keine antwort', 'keine rückmeldung', 'warte'],
 };
-const hasWord = (lower, w) => new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(lower);
+/** German is also typed without umlauts ("enttaeuscht"), so both spellings are compared as one. */
+const plain = (s) => s.normalize('NFC').toLowerCase().replace(/’/g, "'").replace(/[äöüß]/g, (c) => ({ ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss' })[c]);
+const hasWord = (text, w) => new RegExp(`(?<![\\p{L}\\p{N}_])${plain(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}_])`, 'u').test(text); // text: plain()
 
 /** Does any word in the message sound unhappy? Also true for harmless questions about refunds or problems. */
 export function hasNegativeWords(text) {
-  const lower = String(text).toLowerCase().replace(/’/g, "'");
-  return NEGATIVE.words.some((w) => hasWord(lower, w)) || NEGATIVE.stems.some((w) => lower.includes(w));
+  const lower = plain(String(text));
+  return NEGATIVE.words.some((w) => hasWord(lower, w)) || NEGATIVE.stems.some((w) => lower.includes(plain(w)));
 }
 
 /** The keyword rule that fits a message, or undefined. */
 function matchRule(text) {
-  const lower = text.toLowerCase();
+  const lower = plain(text);
   // "If I cancel, do I get my money back?" asks about the policy; "I want my money back" is a complaint.
-  const policyQuestion = /\b(if (i|we)|in case|policy|(do|can|will|would) (i|we) get)\b/.test(lower);
-  const refundOnly = (r) => r.category === 'complaint' && r.words.filter((w) => hasWord(lower, w)).every((w) => ['refund', 'money back'].includes(w));
+  const policyQuestion = /\b(if (i|we)|in case|policy|(do|can|will|would) (i|we) get|(wenn|falls) (ich|wir)|bekommen? (ich|wir))\b/.test(lower);
+  const refundOnly = (r) => r.category === 'complaint' && r.words.filter((w) => hasWord(lower, w)).every((w) => ['refund', 'money back', 'geld zurück', 'rückerstattung', 'erstattung'].includes(w));
   return RULES.find((r) => r.words.some((w) => hasWord(lower, w)) && !(policyQuestion && refundOnly(r)));
 }
 /** The category the keywords alone give ("other" when none fits), whatever a training example says. */
@@ -383,9 +391,14 @@ const SCRIPTS = [
   ['ru', /[Ѐ-ӿ]/], ['th', /[฀-๿]/], ['ko', /[가-힯]/], ['ja', /[぀-ヿ]/],
   ['zh', /[一-鿿]/],
 ];
+// Words that only German has: one of them is enough in a short message ("Was kostet das?"), unless it also has English words.
+const GERMAN_ONLY = ['ich', 'und', 'nicht', 'bitte', 'danke', 'dankeschön', 'guten', 'haben', 'habe', 'habt', 'für', 'zimmer', 'eine', 'einen', 'kostet', 'preise', 'wieviel', 'wann', 'gibt', 'möchte', 'möchten', 'würde',
+  'können', 'könnt', 'kann', 'euch', 'uns', 'seid', 'woche', 'wochen', 'nächte', 'anfänger', 'surfkurs', 'frühstück', 'flughafen', 'buchen', 'buchung', 'verfügbar', 'zusammen', 'gerne', 'viel', 'vielen', 'teuer', 'geht', 'wlan', 'kinder', 'bezahlen', 'stornieren', 'grüße', 'gruß', 'moin', 'servus',
+  'fuer', 'moechte', 'koennen', 'fruehstueck', 'naechte', 'anfaenger', 'gruesse'];
+const ENGLISH = ['the', 'you', 'your', 'do', 'does', 'have', 'is', 'are', 'how', 'much', 'what', 'can', 'for', 'and', 'of', 'to', 'with', 'we', 'my', 'it', 'hi', 'hello', 'please', 'thanks', 'thank', 'good', 'morning', 'sir', 'want', 'need', 'book', 'room', 'price', 'prices'];
 // Distinctive everyday words for common Latin-script languages (2+ hits needed, so English is not misread).
 const LATIN_WORDS = {
-  de: ['ich', 'und', 'nicht', 'bitte', 'danke', 'guten', 'haben', 'wir', 'ist', 'mit', 'für', 'zimmer', 'ein', 'eine'],
+  de: [...GERMAN_ONLY, 'ist', 'mit', 'ein', 'der', 'das', 'wir', 'ihr', 'wie', 'wo', 'kosten', 'hallo', 'sind', 'auf', 'noch', 'von', 'oder', 'personen'],
   fr: ['je', 'vous', 'nous', 'est', 'pas', 'merci', 'bonjour', 'avec', 'pour', 'une', 'les', 'des', 'chambre'],
   es: ['hola', 'gracias', 'usted', 'por', 'para', 'una', 'los', 'las', 'estoy', 'quiero', 'tiene', 'habitación'],
   it: ['ciao', 'grazie', 'sono', 'vorrei', 'della', 'per', 'una', 'il', 'buongiorno', 'camera'],
@@ -395,7 +408,7 @@ const LATIN_WORDS = {
 export function detectLanguage(text) {
   for (const [code, re] of SCRIPTS) if (re.test(text)) return code;
   // Every word counts once: "per night, per person" is English, not Italian.
-  const words = [...new Set(text.toLowerCase().split(/[^\p{L}]+/u))];
+  const words = [...new Set(text.normalize('NFC').toLowerCase().split(/[^\p{L}]+/u))];
   if (words.some((w) => SINGLISH.includes(w))) return 'singlish';
   let best = 'en';
   let bestHits = 1; // must beat this
@@ -403,6 +416,7 @@ export function detectLanguage(text) {
     const hits = words.filter((w) => list.includes(w)).length;
     if (hits > bestHits) { best = code; bestHits = hits; }
   }
+  if (best === 'en' && !words.some((w) => ENGLISH.includes(w)) && (words.some((w) => GERMAN_ONLY.includes(w)) || words.filter(Boolean).join() === 'hallo')) return 'de';
   return best;
 }
 
@@ -419,6 +433,18 @@ const OFFLINE_REPLIES = {
       complaint: (n) => `${n ? `Dear${n}` : 'Dear Guest'},\n\nThank you for letting us know, and we are truly sorry about your experience.\n\nA senior member of our team will contact you shortly to put this right.`,
       logged: (n) => `${n ? `Dear${n}` : 'Dear Guest'},\n\nThank you for your message. We have noted this, and a member of our team will get back to you with an update soon.`,
       generic: (n, biz) => `${n ? `Dear${n}` : 'Dear Guest'},\n\nThank you for contacting ${biz}. A member of our team will reply to you shortly.`,
+    },
+  },
+  de: {
+    answer: (n, kb) => `Hallo${n}, danke für deine Nachricht! ${kb}`,
+    complaint: (n) => `Hallo${n}, das tut uns wirklich leid. Jemand aus unserem Team meldet sich in Kürze persönlich bei dir, um das zu klären.`,
+    logged: (n) => `Hallo${n}, danke für deine Nachricht. Wir haben alles notiert, und jemand aus unserem Team meldet sich bald bei dir.`,
+    generic: (n, biz) => `Hallo${n}, danke für deine Nachricht an ${biz}! Jemand aus unserem Team antwortet dir in Kürze.`,
+    email: {
+      answer: (n, kb, biz) => `Hallo${n},\n\nvielen Dank für deine Nachricht an ${biz}.\n\n${kb}\n\nWenn du noch Fragen hast, melde dich gern bei uns.`,
+      complaint: (n) => `Hallo${n},\n\ndanke, dass du uns Bescheid gibst. Es tut uns sehr leid, dass du diese Erfahrung gemacht hast.\n\nJemand aus unserem Team meldet sich in Kürze persönlich bei dir, um eine Lösung zu finden.`,
+      logged: (n) => `Hallo${n},\n\nvielen Dank für deine Nachricht. Wir haben alles notiert, und jemand aus unserem Team meldet sich bald bei dir.`,
+      generic: (n, biz) => `Hallo${n},\n\nvielen Dank für deine Nachricht an ${biz}. Jemand aus unserem Team antwortet dir in Kürze.`,
     },
   },
   si: {
@@ -452,7 +478,11 @@ const STOP_WORDS = new Set(('the and for you your are can could would should wil
   + 'some much many more very only its not but too may might there their them then than into onto been being here hey hii '
   + 'is am be do of to in on at by it me my we us he she his her an or if so as no yes ok okay '
   // everyday filler: says nothing about what the question is about
-  + 'honestly actually really maybe wondering question questions handle help explain share kindly possibly guys sir madam lot lots part').split(' '));
+  + 'honestly actually really maybe wondering question questions handle help explain share kindly possibly guys sir madam lot lots part '
+  // German filler
+  + 'der das und oder ich wir ihr sie mich mir dich dir uns euch euer eure ist sind seid habe haben habt kann könnt können möchte möchten würde würden gibt '
+  + 'was wie wann wer welche welcher welches ein eine einen einem einer mit für von vom zum zur bei auf aus dem den des auch noch nur sehr mal viel viele '
+  + 'bitte danke hallo guten gerne gern').split(' '));
 
 // \p{M}: the vowel signs of Sinhala and Tamil are part of the word. Without them every word falls into pieces.
 const tokens = (str) => String(str).toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter((w) => w.length >= 3 && !STOP_WORDS.has(w));
@@ -549,15 +579,16 @@ export function rankKnowledge(text, knowledge) {
 }
 
 /**
- * Saved replies start with a general greeting ("Dear Guest,", "Hello,", "ආයුබෝවන්,", "வணக்கம்,"):
+ * Saved replies start with a general greeting ("Dear Guest,", "Hello,", "Hallo,", "ආයුබෝවන්,", "வணக்கம்,"):
  * put the customer's first name in it when we know it.
  */
 export function personalizeGreeting(reply, fullName) {
   const first = String(fullName || '').trim().split(/\s+/)[0];
   if (!first || !reply) return reply;
   return reply.replace(
-    /^(Dear Guest|Dear Customer|Hi there|Hello|Hi|ආයුබෝවන්|வணக்கம்)[,!]?(?=[ \t]*\n)/i,
-    (word) => (/^dear/i.test(word) ? `Dear ${first},` : `${word.replace(/ there$/i, '').replace(/[,!]$/, '')} ${first},`),
+    /^(Dear Guest|Dear Customer|Hi there|Hello|Hi|Hallo zusammen|Hallo|Lieber Gast|Liebe Gäste|ආයුබෝවන්|வணக்கம்)[,!]?(?=[ \t]*\n)/i,
+    // German: always "Hallo", because a name does not tell whether it is "Liebe" or "Lieber".
+    (word) => (/^dear/i.test(word) ? `Dear ${first},` : /^(hallo|liebe)/i.test(word) ? `Hallo ${first},` : `${word.replace(/ there$/i, '').replace(/[,!]$/, '')} ${first},`),
   );
 }
 
@@ -572,7 +603,7 @@ export function offlineAnalyze({ channel, contact, text, knowledge = [], example
   const category = keywordCategory(text);
   const language = detectLanguage(text);
   const negative = category === 'complaint';
-  const urgent = /urgent|asap|immediately|today|emergency|hadissi/.test(lower);
+  const urgent = /urgent|asap|immediately|today|emergency|hadissi|dringend|sofort|heute|notfall/.test(lower);
   const [topKb] = rankKnowledge(text, knowledge);
   const kb = topKb && topKb.score >= KB_MIN_SCORE && topKb.coverage >= KB_COVERAGE_GUESS ? topKb.item : null;
   // Only a best guess when the item speaks to too little of the message, or when it matched on words in its

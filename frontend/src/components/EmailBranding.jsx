@@ -58,7 +58,7 @@ export default function EmailBranding({ value = {}, onChange }) {
           <div className="row">
             <b>{t('brand.preview')}</b>
             <div className="segmented small">
-              {['en', 'si', 'ta'].map((l) => (
+              {['en', 'de', 'si', 'ta'].map((l) => (
                 <button key={l} type="button" className={lang === l ? 'active' : ''} onClick={() => setLang(l)}>{l.toUpperCase()}</button>
               ))}
             </div>

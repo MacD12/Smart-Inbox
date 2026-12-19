@@ -21,8 +21,24 @@ function startupWarnings() {
   }
 }
 
+/** Wait for the database instead of stopping: an online database (Atlas) can be away for a moment, for example when the internet is down. */
+async function connectDatabase() {
+  for (;;) {
+    try {
+      await mongoose.connect(config.mongoUri, { serverSelectionTimeoutMS: 10_000, connectTimeoutMS: 10_000 });
+      return;
+    } catch (err) {
+      if (err.name === 'MongoParseError') throw err; // a typing mistake in MONGODB_URI: waiting does not help
+      const why = err.code === 8000 || err.code === 18 ? 'the user name or password in MONGODB_URI is not accepted' : `${err.message.split('\n')[0]} (Atlas: is the internet on, and is this computer allowed under Network Access?)`;
+      console.error(`The database cannot be reached: ${why}. Trying again in 5 seconds.`);
+      await mongoose.disconnect().catch(() => {});
+      await new Promise((r) => { setTimeout(r, 5000); });
+    }
+  }
+}
+
 async function main() {
-  await mongoose.connect(config.mongoUri);
+  await connectDatabase();
   console.log(`MongoDB connected: ${config.mongoUri.replace(/\/\/.*@/, '//***@')}`);
   await loadGmailCredentials();
 

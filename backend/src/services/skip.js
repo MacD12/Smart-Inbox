@@ -14,6 +14,10 @@ export const ACKNOWLEDGEMENTS = {
     'ok', 'okk', 'okay', 'okey', 'okie', 'oki', 'kk', 'okok', 'thanks', 'thank you', 'thank u', 'thankyou', 'thanx', 'thx', 'tnx', 'tks', 'ty',
     'many thanks', 'cheers', 'great', 'perfect', 'noted', 'got it', 'understood', 'alright', 'all right', 'cool', 'nice', 'super',
   ],
+  german: [
+    'danke', 'danke schön', 'dankeschön', 'danke dir', 'danke euch', 'danke sehr', 'vielen dank', 'vielen lieben dank', 'lieben dank', 'besten dank', 'herzlichen dank', 'tausend dank',
+    'alles klar', 'perfekt', 'prima', 'klasse', 'toll', 'verstanden', 'in ordnung',
+  ],
   singlish: [
     'hari', 'ela', 'elakiri', 'hondai', 'hodai', 'hondayi', 'niyamai',
     'sthuthi', 'sthuthiy', 'sthutiy', 'stuti', 'stuthi', 'isthuthi', 'istuti', 'isthuti', 'bohoma sthuthi', 'bohoma stuti', 'bohoma isthuthi', 'bohoma istuti',
@@ -69,7 +73,7 @@ export function isAcknowledgement(text) {
 /** Did our message ask for an answer? Then "ok" is that answer, not just a thank you. A "?" inside a link does not count. */
 export function asksForAnswer(text) {
   const t = String(text || '').replace(/https?:\/\/\S+/gi, ' ');
-  return /[?？؟]/.test(t) || /\bplease (confirm|reply|choose|select)\b|තහවුරු කරන්න|உறுதிப்படுத்தவும்|உறுதிப்படுத்துங்கள்/i.test(t);
+  return /[?？؟]/.test(t) || /\bplease (confirm|reply|choose|select)\b|\bbitte (bestätige|antworte|wähle|gib|sag|teile?|schreib|schicke?|nenne?)(?!\p{L})|තහවුරු කරන්න|உறுதிப்படுத்தவும்|உறுதிப்படுத்துங்கள்/iu.test(t);
 }
 
 /**

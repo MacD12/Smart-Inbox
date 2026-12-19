@@ -1,6 +1,6 @@
 import { config } from '../config.js';
 import { Conversation, KnowledgeGap, Message, TrainingExample } from '../models/index.js';
-import { contentSimilarity } from './ai.js';
+import { contentSimilarity, detectLanguage } from './ai.js';
 import { formatPrice } from './priceSync.js';
 import { similarity } from './training.js';
 
@@ -22,21 +22,25 @@ export function groupSimilar(items, textOf, { min = 0.7, same = () => true } = {
 // ---- Prices and other details in a text ----
 
 const CURRENCY = { $: 'usd', us$: 'usd', usd: 'usd', dollars: 'usd', '€': 'eur', eur: 'eur', '£': 'gbp', gbp: 'gbp', rs: 'lkr', 'rs.': 'lkr', lkr: 'lkr', රු: 'lkr', 'රු.': 'lkr' };
-const MONEY = /(us\$|[$€£]|\b(?:usd|eur|gbp|lkr|rs\.?)|රු\.?)\s*(\d[\d,]*(?:\.\d+)?)|(\d[\d,]*(?:\.\d+)?)\s*(usd|eur|gbp|lkr|dollars|[$€£])/gi;
+const MONEY = /(us\$|[$€£]|\b(?:usd|eur|gbp|lkr|rs\.?)|රු\.?)\s*(\d(?:[\d.,]*\d)?)|(\d(?:[\d.,]*\d)?)\s*(usd|eur|gbp|lkr|dollars|[$€£])/gi;
+/** "1,200.50", "1200" and the German "1.200,50": a point or comma before exactly three digits only groups them. */
+const number = (s) => Number(s.replace(/[.,](?=\d{3}(?!\d))/g, '').replace(',', '.'));
 function readMoney(text) {
   return [...String(text).matchAll(MONEY)].map((m) => ({
-    currency: CURRENCY[(m[1] || m[4]).toLowerCase()], value: Number((m[2] || m[3]).replace(/,/g, '')), text: m[0].trim(), after: text.slice(m.index + m[0].length, m.index + m[0].length + 20),
+    currency: CURRENCY[(m[1] || m[4]).toLowerCase()], value: number(m[2] || m[3]), text: m[0].trim(), after: text.slice(m.index + m[0].length, m.index + m[0].length + 20),
   }));
 }
 /** Every price in a text, as comparable values ("$1,200" and "1200 USD" are the same). */
 export const amounts = (text) => new Set(readMoney(text).map((m) => `${m.currency}${m.value}`));
 
-const DETAILS = new RegExp(`\\b(${[
+const DETAILS = new RegExp(`(?<![\\p{L}\\p{N}_])(${[
   'today', 'tonight', 'tomorrow', 'yesterday', 'now', 'weekend', 'morning', 'afternoon', 'evening', 'night',
   'mondays?', 'tuesdays?', 'wednesdays?', 'thursdays?', 'fridays?', 'saturdays?', 'sundays?',
   'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december',
   'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'not', 'no', 'without', "\\w+n't", 'ada', 'heta', 'dan',
-].join('|')})\\b|\\d+|අද|හෙට|ඊයේ|දැන්|இன்று|நாளை|நேற்று|இப்போது`, 'g');
+  'heute', 'morgen', 'übermorgen', 'gestern', 'jetzt', 'wochenende', 'vormittags?', 'nachmittags?', 'abends?', 'nachts?', 'montags?', 'dienstags?', 'mittwochs?', 'donnerstags?', 'freitags?', 'samstags?', 'sonntags?',
+  'januar', 'februar', 'märz', 'mai', 'juni', 'juli', 'oktober', 'dezember', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'nicht', 'nie', 'kein\\w*', 'ohne',
+].join('|')})(?![\\p{L}\\p{N}_])|\\d+|අද|හෙට|ඊයේ|දැන්|இன்று|நாளை|நேற்று|இப்போது`, 'gu');
 const detailsOf = (text) => [...new Set(String(text).toLowerCase().replace(/’/g, "'").match(DETAILS))].sort().join(' ');
 /** Do two messages name the same numbers, days and "not"? Word overlap hardly notices these. */
 export const sameDetails = (a, b) => detailsOf(a) === detailsOf(b);
@@ -45,11 +49,15 @@ export const sameDetails = (a, b) => detailsOf(a) === detailsOf(b);
 
 const NAME = "\\p{Lu}[\\p{L}\\p{M}'’.-]*";
 const GREETING = new RegExp(`^(Dear|Hi|Hello|Hey) (?!(?:There|All|Guest|Customer|Sir|Madam|Team|Everyone)\\b)${NAME}(?: ${NAME}){0,2}(?=\\s*[,!])`, 'u');
+// "Hallo Anna,", "Liebe Anna,", "Lieber Herr Weber,", "Sehr geehrte Frau Weber,"; not "Hallo zusammen," or "Liebe Gäste,"
+const GREETING_DE = new RegExp(`^(?:Hallo(?: [Ll]iebe[rs]?)?|Liebe[rs]?|Sehr geehrte[rs]?|Guten Tag) (?!(?:Zusammen|Gast|Gäste|Team|Alle|Kunde|Damen|Grüße)(?![\\p{L}\\p{M}]))${NAME}(?: ${NAME}){0,2}(?=\\s*[,!])`, 'u');
 const GREETING_LOCAL = /^(ආයුබෝවන්|வணக்கம்)[ ]+[^,!\n]{1,40}(?=\s*[,!])/u;
-/** "Dear Anna," -> "Dear Guest,". personalizeGreeting (ai.js) puts the right name back when the reply is used. */
+/** "Dear Anna," -> "Dear Guest,", "Liebe Anna," -> "Hallo,". personalizeGreeting (ai.js) puts the right name back when the reply is used. */
 export function generalizeReply(reply) {
-  return String(reply ?? '').trim()
-    .replace(GREETING, (_m, word) => (/^dear/i.test(word) ? 'Dear Guest' : /^hello/i.test(word) ? 'Hello' : 'Hi there'))
+  const text = String(reply ?? '').trim();
+  return text
+    .replace(GREETING, (_m, word) => (/^dear/i.test(word) ? 'Dear Guest' : detectLanguage(text) === 'de' ? 'Hallo' : /^hello/i.test(word) ? 'Hello' : 'Hi there'))
+    .replace(GREETING_DE, 'Hallo')
     .replace(GREETING_LOCAL, '$1');
 }
 export const namesAPerson = (reply) => generalizeReply(reply) !== String(reply ?? '').trim();
