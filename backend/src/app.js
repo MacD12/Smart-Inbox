@@ -21,10 +21,11 @@ import gmail from './routes/gmail.js';
 import channels from './routes/channels.js';
 import agent from './routes/agent.js';
 import brain from './routes/brain.js';
+import publicPages from './routes/publicPages.js';
 
 // Never write the admin token into the request log: the live-updates URL carries it as ?token=
-// (browsers cannot send headers on an EventSource connection).
-export const redactUrl = (url = '') => url.replace(/([?&]token=)[^&]*/gi, '$1[hidden]');
+// (browsers cannot send headers on an EventSource connection). Meta sends the webhook's verify token the same way.
+export const redactUrl = (url = '') => url.replace(/([?&](?:hub\.verify_)?token=)[^&]*/gi, '$1[hidden]');
 morgan.token('url', (req) => redactUrl(req.originalUrl || req.url));
 
 export function createApp() {
@@ -75,6 +76,8 @@ export function createApp() {
 
   app.use('/api', api);
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
+
+  app.use(publicPages); // /privacy and /data-deletion: before the dashboard, which answers every other address
 
   // Production: serve the built React app (frontend/dist) from the same server.
   const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../frontend/dist');

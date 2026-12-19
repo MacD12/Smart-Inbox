@@ -137,6 +137,13 @@ pm2 start ecosystem.config.cjs         # in the main folder
 | After new code | `npm run service:update` |
 | Stop / start | `pm2 stop smart-inbox` / `pm2 start smart-inbox` |
 
+**Public address for WhatsApp.** When `cloudflared.exe` is in `..\tools\cloudflared` (or `CLOUDFLARED_PATH` says where it is),
+`pm2 start ecosystem.config.cjs` also starts `smart-inbox-tunnel`. It is a quick tunnel: **every restart gives a new address.**
+`npm run tunnel:address` shows the current one and says if `PUBLIC_URL` is out of date. Then change `PUBLIC_URL`, run
+`pm2 restart smart-inbox`, and change the Callback URL in Meta. The tunnel makes the whole app public, not only the webhook: keep
+`ADMIN_TOKEN` long and secret, and set `WHATSAPP_APP_SECRET` first. `/privacy` and `/data-deletion` open without a login
+(text: `backend/src/routes/publicPages.js`).
+
 To start it with the computer, before anybody signs in, run this once in PowerShell **as administrator**, in the main folder and
 with your own Windows user. It makes one task in the Windows Task Scheduler, where you can also see and delete it:
 
