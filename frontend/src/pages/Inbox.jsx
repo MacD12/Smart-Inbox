@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { Eye } from 'lucide-react';
 import { api } from '../api.js';
 import { contactLabel } from '../format.js';
 import { useI18n } from '../i18n/context.js';
 import { ChannelPill, CategoryPill, StatusPill, UrgencyDot } from '../components/Pills.jsx';
 import DecisionPanel from '../components/DecisionPanel.jsx';
+import EmailPreview from '../components/EmailPreview.jsx';
 
 const FILTERS = ['', 'awaiting_approval', 'open', 'replied', 'closed'];
 
@@ -15,6 +17,8 @@ export default function Inbox({ tick, selectedId, onSelect, onNavigate }) {
   const [list, setList] = useState({ items: [], total: 0 });
   const [how, setHow] = useState(null); // the message whose decision is open. Kept here: the conversation loads again with every new message
   const [editing, setEditing] = useState(null); // the draft to put the cursor in
+  const [replies, setReplies] = useState({}); // own replies not sent yet, one per conversation: a text never moves to another customer
+  const [look, setLook] = useState(null); // the reply shown as the customer gets it: { conversationId, body, sent }
 
   useEffect(() => {
     const params = new URLSearchParams({ ...(status && { status }), ...(channel && { channel }), ...(q && { q }) });
@@ -54,22 +58,28 @@ export default function Inbox({ tick, selectedId, onSelect, onNavigate }) {
         </ul>
       </div>
       <div className="detail-pane">
-        {selectedId ? <Conversation id={selectedId} tick={tick} onHow={setHow} editing={editing} onEditing={() => setEditing(null)} /> : <p className="muted center">{t('inbox.select')}</p>}
+        {selectedId ? <Conversation key={selectedId} id={selectedId} tick={tick} reply={replies[selectedId] ?? ''} onReply={(text) => setReplies((all) => ({ ...all, [selectedId]: text }))} onHow={setHow} editing={editing} onEditing={() => setEditing(null)} onLook={setLook} /> : <p className="muted center">{t('inbox.select')}</p>}
       </div>
       {how && <DecisionPanel key={how} messageId={how} tick={tick} onClose={() => setHow(null)} onEdit={setEditing} onNavigate={onNavigate} />}
+      {look && <EmailPreview {...look} onClose={() => setLook(null)} />}
     </div>
   );
 }
 
-function Conversation({ id, tick, onHow, editing, onEditing }) {
+function LookButton({ onClick, disabled }) {
+  const { t } = useI18n();
+  return <button type="button" className="look-open" disabled={disabled} onClick={onClick}><Eye size={14} aria-hidden="true" /> {t('mail.open')}</button>;
+}
+
+function Conversation({ id, tick, reply, onReply, onHow, editing, onEditing, onLook }) {
   const { t, timeAgo, languageName } = useI18n();
   const [data, setData] = useState(null);
-  const [reply, setReply] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   const load = () => api(`/conversations/${id}`).then(setData).catch((e) => setError(e.message));
-  useEffect(() => { setData(null); setError(''); load(); }, [id, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A new message loads the conversation again, but what is on screen stays: an edited draft is not lost.
+  useEffect(() => { setError(''); load(); }, [id, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function run(fn) {
     setBusy(true); setError('');
@@ -80,6 +90,7 @@ function Conversation({ id, tick, onHow, editing, onEditing }) {
   if (!data) return <p className="muted">{t('common.loading')}</p>;
   const { conversation: c, messages, whatsapp } = data;
   const sendTemplate = () => run(() => api(`/conversations/${id}/whatsapp-template`, { method: 'POST' }));
+  const look = c.channel === 'email' ? (body, sent = false) => onLook({ conversationId: id, body, sent }) : null;
 
   return (
     <div className="conversation">
@@ -98,12 +109,13 @@ function Conversation({ id, tick, onHow, editing, onEditing }) {
       {c.subject && <div className="subject-line">{c.subject}</div>}
       <div className="thread">
         {messages.map((m) => (m.status === 'draft' ? (
-          <Draft key={m._id} message={m} busy={busy} focus={editing === m._id} onFocused={onEditing} onHow={m.ai?.replyTo && (() => onHow(m._id))}
+          <Draft key={m._id} message={m} busy={busy} focus={editing === m._id} onFocused={onEditing} onHow={m.ai?.replyTo && (() => onHow(m._id))} onLook={look}
             onApprove={(body) => run(() => api(`/conversations/${id}/messages/${m._id}/approve`, { method: 'POST', body: { body } }))}
             onReject={() => run(() => api(`/conversations/${id}/messages/${m._id}/reject`, { method: 'POST' }))} />
         ) : (
           <div key={m._id} className={`bubble ${m.direction} ${m.status}`}>
             {/* dir="auto" lets right-to-left messages (Arabic etc.) display correctly */}
+            {look && m.direction === 'outbound' && m.status !== 'rejected' && <LookButton onClick={() => look(m.body, m.status === 'sent')} />}
             <div className="body" dir="auto">{m.body}</div>
             <div className="meta">
               {m.direction === 'outbound' && (
@@ -132,15 +144,18 @@ function Conversation({ id, tick, onHow, editing, onEditing }) {
             : <span className="muted small">{t('inbox.noTemplate')}</span>}
         </div>
       )}
-      <form className="composer" onSubmit={(e) => { e.preventDefault(); if (reply.trim()) run(async () => { await api(`/conversations/${id}/reply`, { method: 'POST', body: { body: reply } }); setReply(''); }); }}>
-        <textarea dir="auto" placeholder={t('inbox.composer')} value={reply} onChange={(e) => setReply(e.target.value)} rows={3} />
-        <button className="primary" disabled={busy || !reply.trim()}>{t('inbox.send')}</button>
+      <form className="composer" onSubmit={(e) => { e.preventDefault(); if (reply.trim()) run(async () => { await api(`/conversations/${id}/reply`, { method: 'POST', body: { body: reply } }); onReply(''); }); }}>
+        <textarea dir="auto" placeholder={t('inbox.composer')} value={reply} onChange={(e) => onReply(e.target.value)} rows={3} />
+        <div className="composer-actions">
+          {look && <LookButton disabled={!reply.trim()} onClick={() => look(reply)} />}
+          <button className="primary" disabled={busy || !reply.trim()}>{t('inbox.send')}</button>
+        </div>
       </form>
     </div>
   );
 }
 
-function Draft({ message, busy, focus, onFocused, onHow, onApprove, onReject }) {
+function Draft({ message, busy, focus, onFocused, onHow, onLook, onApprove, onReject }) {
   const { t } = useI18n();
   const [text, setText] = useState(message.body);
   const box = useRef(null);
@@ -162,6 +177,7 @@ function Draft({ message, busy, focus, onFocused, onHow, onApprove, onReject }) 
       <div className="actions">
         <button className="primary" disabled={busy || !text.trim()} onClick={() => onApprove(text)}>{text === message.body ? t('draft.approve') : t('draft.sendEdited')}</button>
         <button disabled={busy} onClick={onReject}>{t('draft.reject')}</button>
+        {onLook && <LookButton disabled={!text.trim()} onClick={() => onLook(text)} />}
         {onHow && <button className="link push" onClick={onHow}>{t('how.open')}</button>}
       </div>
     </div>

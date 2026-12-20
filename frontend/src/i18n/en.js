@@ -131,6 +131,18 @@ export default {
   'draft.approve': 'Approve & send',
   'draft.sendEdited': 'Send edited reply',
   'draft.reject': 'Reject',
+  'mail.open': 'View as email',
+  'mail.title': 'How your customer sees it',
+  'mail.close': 'Close',
+  'mail.from': 'From',
+  'mail.to': 'To',
+  'mail.subject': 'Subject',
+  'mail.size': 'Screen size',
+  'mail.computer': 'Computer',
+  'mail.phone': 'Phone',
+  'mail.draftNote': 'Nothing is sent from this window. The customer’s mail app may show small differences.',
+  'mail.sentNote': 'Shown with the logo, colours and contact details that are in Settings now. The customer’s mail app may show small differences.',
+  'mail.off': 'The email layout is switched off in Settings, so the customer gets plain text.',
 
   // Tasks
   'tasks.title': 'Tasks from messages',

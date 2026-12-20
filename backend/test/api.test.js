@@ -72,6 +72,35 @@ test('support request creates a task and stats add up', { skip }, async () => {
   assert.ok(stats.data.byChannel.email >= 2);
 });
 
+test('email preview: the same layout and subject as the sent email, and nothing is sent or saved', { skip }, async () => {
+  const { Conversation, Message, Setting } = await import('../src/models/index.js');
+  const { renderEmail } = await import('../src/services/emailTemplate.js');
+  const { buildImapReply, parseRawEmail } = await import('../src/channels/imap.js');
+  const { config } = await import('../src/config.js');
+  const mail = await call('POST', '/simulate', { channel: 'email', email: 'preview@example.com', name: 'Anna', subject: 'Room for 7 nights', text: 'What are your opening hours?' });
+  const id = mail.data.conversationId;
+  const convo = await Conversation.findById(id).populate('contact');
+  const saved = await Message.countDocuments();
+  const body = 'Dear Anna,\n\nBEACH CAMP\n- MODERATE SURF: 490 EUR per person\n  6 surf lessons · 2 yoga sessions';
+  const { status, data } = await call('POST', `/conversations/${id}/email-preview`, { body });
+  assert.equal(status, 200);
+  const sent = renderEmail({ body, branding: (await Setting.get()).emailBranding, language: convo.contact.language, fallbackName: config.businessName });
+  assert.deepEqual([data.html, data.text, data.to], [sent.html, sent.text, 'preview@example.com']);
+  assert.match(data.html, /490 EUR/);
+  const { raw } = await buildImapReply({ to: data.to, subject: convo.subject, body: sent.text, html: sent.html });
+  assert.equal(data.subject, (await parseRawEmail(raw)).input.subject);
+  assert.equal(await Message.countDocuments(), saved);
+
+  assert.equal((await call('POST', `/conversations/${id}/email-preview`, { body: '  ' })).status, 400);
+  assert.equal((await call('POST', `/conversations/${new mongoose.Types.ObjectId()}/email-preview`, { body })).status, 404);
+  const wa = await Conversation.findOne({ channel: 'whatsapp' });
+  assert.equal((await call('POST', `/conversations/${wa._id}/email-preview`, { body })).status, 400);
+  const open = await fetch(`${base}/conversations/${id}/email-preview`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ body }) });
+  assert.equal(open.status, 401);
+  assert.match(open.headers.get('content-security-policy'), /img-src 'self' data: https:;/, 'the logo may load in the preview');
+  assert.match(open.headers.get('content-security-policy'), /script-src 'self';/);
+});
+
 test('validation errors return 400', { skip }, async () => {
   const { status } = await call('POST', '/simulate', { channel: 'email', text: 'no email given' });
   assert.equal(status, 400);

@@ -5,6 +5,7 @@ import { Conversation, Message, Contact, AuditLog } from '../models/index.js';
 import { deliver } from '../services/pipeline.js';
 import { inWhatsAppWindow } from '../services/rules.js';
 import { sendWhatsAppTemplate } from '../channels/whatsapp.js';
+import { previewEmail } from '../channels/email.js';
 import { config } from '../config.js';
 import { asyncHandler } from '../middleware/auth.js';
 import { bus } from '../services/events.js';
@@ -93,6 +94,16 @@ r.post('/:id/reply', asyncHandler(async (req, res) => {
   await AuditLog.create({ action: 'reply.manual', actor: 'admin', conversation: convo._id, details: { status: msg.status } });
   bus.emit('conversation.updated', { id: convo._id });
   res.status(201).json(msg);
+}));
+
+// Email only: how a reply looks for the customer (logo, colours, price cards, signature). Nothing is sent or saved.
+const previewBody = z.object({ body: z.string().trim().min(1).max(20_000) });
+r.post('/:id/email-preview', asyncHandler(async (req, res) => {
+  const { body } = previewBody.parse(req.body);
+  const convo = await Conversation.findById(req.params.id).populate('contact');
+  if (!convo) return res.status(404).json({ error: 'Not found' });
+  if (convo.channel !== 'email') return res.status(400).json({ error: 'The email preview is only for email conversations.' });
+  res.json(await previewEmail({ to: convo.contact.email, subject: convo.subject, body, language: convo.contact.language }));
 }));
 
 // WhatsApp only: send the approved template to restart a chat after the 24-hour window has closed.

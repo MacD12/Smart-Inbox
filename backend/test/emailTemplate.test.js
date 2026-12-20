@@ -110,6 +110,13 @@ test('the reply text is read into headings, lists with details, and paragraphs',
   assert.ok(parseBlocks('මිල USD 15 කි.\nOK\nThank you.').every((b) => b.type === 'text'));
 });
 
+test('a camp title with a long dash is a heading too, and gets its title bar', () => {
+  const [heading, list] = parseBlocks('BEACH CAMP – DOUBLE/TWIN ROOM\n- MODERATE SURF: 490 EUR per person');
+  assert.deepEqual([heading.type, heading.title, list.type], ['heading', 'BEACH CAMP – DOUBLE/TWIN ROOM', 'list']);
+  assert.equal(parseBlocks('SOUL SURFER CAMP — SHARED ROOM (7 nights):')[0].note, '7 nights');
+  assert.equal(parseBlocks('Beach Camp – our favourite')[0].type, 'text');
+});
+
 test('prices become package cards with a price badge, features become a ✓ list', () => {
   const { html, text } = renderEmail({ body: PRICE_REPLY, branding: { ...branding, bookingUrl: 'https://acme.example/#/book-now' } });
   assert.match(html, />SURF \+ STAY<\/span><span[^>]*>&nbsp;&middot;&nbsp;minimum 3 nights</);

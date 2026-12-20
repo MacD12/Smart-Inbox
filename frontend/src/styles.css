@@ -577,3 +577,16 @@ input:disabled, textarea:disabled { background: #f6f8fa; color: var(--muted); cu
   .how { padding: 0 16px 16px; } .how-top { margin: 0 -16px 12px; padding: 10px 16px; }
   .how-head { flex-direction: column; gap: 8px; } .how-numbers { grid-template-columns: 1fr 1fr; }
 }
+
+/* Inbox: "View as email" */
+.look-open { display: inline-flex; align-items: center; gap: 6px; } .look-open svg { flex: none; }
+.bubble .look-open { float: right; margin: 0 0 6px 14px; padding: 5px 12px; font-size: 12px; }
+.composer-actions { display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; } .composer-actions button { align-self: stretch; justify-content: center; white-space: nowrap; }
+.mail-view { width: min(820px, calc(100vw - 32px)); }
+.mail-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px 20px; flex-wrap: wrap; margin-bottom: 12px; }
+.mail-head dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 14px; margin: 0; font-size: 13px; } .mail-head dt { color: var(--muted); } .mail-head dd { margin: 0; overflow-wrap: anywhere; }
+.mail-head .segmented button { display: inline-flex; align-items: center; gap: 6px; }
+.mail-stage { display: flex; justify-content: center; padding: 14px; border-radius: 12px; background: #e6ebf1; }
+.mail-stage iframe { width: 100%; height: clamp(320px, calc(100dvh - 290px), 760px); border: 1px solid var(--line); border-radius: 10px; background: #f4f2ee; }
+.mail-stage.phone iframe { width: 406px; border: 8px solid #1f2937; border-radius: 30px; }
+@media (max-width: 700px) { .mail-stage { padding: 8px; } }

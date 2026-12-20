@@ -60,7 +60,7 @@ function tint(hex, amount) {
 
 /** "SURF + STAY (minimum 3 nights):" -> { title: 'SURF + STAY', note: 'minimum 3 nights' }. Only Latin capitals count. */
 function headingOf(line) {
-  const m = line.match(/^([A-Z0-9ÄÖÜ][A-Z0-9ÄÖÜ +&/'’.,·!-]{1,58}?)\s*(?:\(([^()]{1,60})\))?\s*:?$/);
+  const m = line.match(/^([A-Z0-9ÄÖÜ][A-Z0-9ÄÖÜ +&/'’.,·!–—-]{1,58}?)\s*(?:\(([^()]{1,60})\))?\s*:?$/);
   if (!m || !/[A-ZÄÖÜ]{3}/.test(m[1])) return null;
   return { title: m[1].trim().replace(/[:,]$/, ''), note: m[2]?.trim() || '' };
 }

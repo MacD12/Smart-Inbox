@@ -31,7 +31,8 @@ morgan.token('url', (req) => redactUrl(req.originalUrl || req.url));
 export function createApp() {
   const app = express();
   app.set('trust proxy', 1);
-  app.use(helmet());
+  // Pictures from https addresses: the email previews show the logo from its public address, as a mail app does.
+  app.use(helmet({ contentSecurityPolicy: { directives: { 'img-src': ["'self'", 'data:', 'https:'] } } }));
   app.use(cors({ origin: config.clientOrigin }));
   if (process.env.NODE_ENV !== 'test') app.use(morgan('dev'));
 
