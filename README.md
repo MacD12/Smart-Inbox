@@ -154,8 +154,9 @@ $set  = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOn
 Register-ScheduledTask 'Smart Inbox' -Action $run -Trigger (New-ScheduledTaskTrigger -AtStartup) -Principal $user -Settings $set
 ```
 
-Every copy reads the mailbox, so only one may run. The port is the lock: a second copy (also `npm run dev:backend`) says that
-Smart Inbox is already running and stops. To work on the code, use `pm2 stop smart-inbox` first.
+Every copy reads the mailbox, so only one may run. The port is the lock: a second copy says that Smart Inbox is already running
+and stops. `npm run dev:backend` looks first (`backend/src/dev-check.js`) and starts nothing while the service runs. To work on the
+server code, use `pm2 stop smart-inbox` first.
 
 ### Tests
 

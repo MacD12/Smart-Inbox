@@ -7,7 +7,7 @@
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
-    "dev": "node --watch src/index.js",
+    "dev": "node src/dev-check.js || node --watch src/index.js",
     "seed": "node src/seed.js",
     "import:knowledge": "node src/import-knowledge.js",
     "tunnel:address": "node src/tunnel-address.js",

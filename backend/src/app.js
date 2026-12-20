@@ -24,8 +24,8 @@ import brain from './routes/brain.js';
 import publicPages from './routes/publicPages.js';
 
 // Never write the admin token into the request log: the live-updates URL carries it as ?token=
-// (browsers cannot send headers on an EventSource connection). Meta sends the webhook's verify token the same way.
-export const redactUrl = (url = '') => url.replace(/([?&](?:hub\.verify_)?token=)[^&]*/gi, '$1[hidden]');
+// (browsers cannot send headers on an EventSource connection). Meta sends the webhook's verify token the same way, as hub.verify_token and hub_verify_token.
+export const redactUrl = (url = '') => url.replace(/([?&](?:hub[._]verify_)?token=)[^&]*/gi, '$1[hidden]');
 morgan.token('url', (req) => redactUrl(req.originalUrl || req.url));
 
 export function createApp() {
